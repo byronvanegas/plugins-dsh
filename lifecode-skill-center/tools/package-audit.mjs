@@ -217,7 +217,10 @@ export function auditPackage({
       tarball = join(packDest, meta.filename);
     }
     const bytes = readFileSync(tarball);
-    const extracted = spawnSync('tar', ['-xzf', tarball, '-C', unpacked], { encoding: 'utf8' });
+    // GNU tar interpreta `C:` en un `-f` absoluto como archivo remoto (`host:ruta`). Los bytes ya
+    // están leídos para los hashes: se pasan por stdin y se evita cualquier ruta con letra de
+    // unidad o separadores de plataforma en los argumentos de tar (Windows/Git Bash, POSIX y bsdtar).
+    const extracted = spawnSync('tar', ['-xzf', '-', '-C', unpacked], { input: bytes, encoding: 'utf8' });
     ok(extracted.status === 0, `la extracción del tarball terminó con ${extracted.status}`);
     if (extracted.status !== 0) return { ok: false, checks, problems };
 
@@ -239,11 +242,23 @@ export function auditPackage({
     };
 
     ok(pkg.name === 'dsh-lifecode-skill-center', `nombre publicado: ${pkg.name}`);
-    ok(pkg.version === '1.1.0-rc.2', `versión publicada: ${pkg.version}`);
+    ok(pkg.version === '1.1.0-rc.3', `versión publicada: ${pkg.version}`);
     ok(pkg.license === 'MIT', `licencia declarada: ${pkg.license}`);
     ok(pkg.private !== true, 'el tarball no está marcado como private');
     ok(!/^npm:/.test(pkg.name), 'sin alias npm: en el nombre');
-    ok(pkg.engines?.dsh === '>=0.2.0-0 <0.3.0', `engines.dsh medido: ${pkg.engines?.dsh}`);
+    ok(
+      pkg.engines?.dsh === '>=0.2.0-0 <0.3.0-0 || >=0.2.2-0 <0.3.0-0 || >=0.3.0-0 <0.4.0-0',
+      `engines.dsh medido: ${pkg.engines?.dsh}`,
+    );
+    ok(
+      pkg.peerDependencies?.['@deepseek-ai/dsh-tools'] === '>=0.2.0-0 <0.3.0-0 || >=0.2.2-0 <0.3.0-0 || >=0.3.0-0 <0.4.0-0',
+      `peerDependencies.dsh-tools medido: ${pkg.peerDependencies?.['@deepseek-ai/dsh-tools']}`,
+    );
+    ok(
+      pkg.devDependencies?.['@deepseek-ai/dsh-tools'] === '0.2.0-rc.2',
+      `devDependencies.dsh-tools medido: ${pkg.devDependencies?.['@deepseek-ai/dsh-tools']}`,
+    );
+    ok(pkg.dependencies?.['@deepseek-ai/dsh-tools'] === undefined, 'dsh-tools no viaja como dependencia física');
     ok(entrypoints.every((entry) => typeof entry === 'string' && !entry.includes('npm:')), 'exports sin alias npm:');
     for (const entry of entrypoints) {
       ok(entry && files.includes(`package/${entry.replace(/^\.\//, '')}`), `entrypoint presente: ${entry}`);
@@ -288,7 +303,14 @@ export function auditPackage({
 
     return {
       ok: problems.length === 0,
-      manifest: { name: pkg.name, version: pkg.version, license: pkg.license, engines: pkg.engines },
+      manifest: {
+        name: pkg.name,
+        version: pkg.version,
+        license: pkg.license,
+        engines: pkg.engines,
+        peerDependencies: pkg.peerDependencies,
+        devDependencies: pkg.devDependencies,
+      },
       tarball: {
         filename: reportMeta.filename,
         bytes: statSync(tarball).size,

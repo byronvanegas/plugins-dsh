@@ -1,6 +1,6 @@
 {
   "name": "dsh-lifecode-skill-center",
-  "version": "1.1.0-rc.2",
+  "version": "1.1.0-rc.3",
   "type": "module",
   "description": "LifeCode Skill Center: centro visual para crear, evaluar, publicar, asignar y mejorar Skills de DeepSeek Harness, con biblioteca versionada y asignaciones por proyecto.",
   "license": "MIT",
@@ -28,7 +28,7 @@
     "docs"
   ],
   "engines": {
-    "dsh": ">=0.2.0-0 <0.3.0"
+    "dsh": ">=0.2.0-0 <0.3.0-0 || >=0.2.2-0 <0.3.0-0 || >=0.3.0-0 <0.4.0-0"
   },
   "exports": {
     ".": "./index.js",
@@ -42,7 +42,7 @@
     "check": "node tools/check.mjs"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-tools": ">=0.2.0-0 <0.3.0"
+    "@deepseek-ai/dsh-tools": ">=0.2.0-0 <0.3.0-0 || >=0.2.2-0 <0.3.0-0 || >=0.3.0-0 <0.4.0-0"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-tools": "0.2.0-rc.2"

@@ -5,6 +5,73 @@ All notable changes to LifeCode Skill Center are documented here. The format fol
 its public plugin contract. Test counts and coverage figures are measurements of a specific run, not a
 promise; the promise is that the suite is green for the release being declared.
 
+## [1.1.0-rc.3] — 2026-12-16
+
+**Estado: candidato técnico preparado, no publicado; espera autorización humana.** Incluye las
+fases A, B y C sobre la baseline `f37e491`, sin commits, push, npm publish ni cambio de dist-tags.
+
+### Changed
+
+- **Compatibilidad declarada (C-02)**: `engines.dsh` y
+  `peerDependencies["@deepseek-ai/dsh-tools"]` pasan a
+  `>=0.2.0-0 <0.3.0-0 || >=0.2.2-0 <0.3.0-0 || >=0.3.0-0 <0.4.0-0`, medido con npm `semver`
+  contra `0.2.0-rc.1/rc.2`, `0.2.2-rc.5`, `0.2.x`, `0.3.0-rc.1/rc.3`, `0.3.0/0.3.x`; excluye
+  `0.2.1-*`, `0.4.x`, `0.1.x` y `0.5.x`. `tools/package-audit.mjs` comprueba exactamente la
+  versión RC3, ambos rangos, `devDependencies` fijada en `dsh-tools 0.2.0-rc.2` y la ausencia de
+  dependencia física de `dsh-tools`. `package-lock.json` actualiza su metadato raíz (nombre,
+  versión, licencia, `devDependencies`, `engines`, `peerDependencies`). Evidencia y límites en
+  [docs/HARNESS-COMPATIBILITY.md](docs/HARNESS-COMPATIBILITY.md) y [docs/RELEASE-RC3.md](docs/RELEASE-RC3.md).
+- **Suite portable en Node 18 (C-04)**: cinco pruebas que usaban `import.meta.dirname` pasan a
+  `fileURLToPath(import.meta.url)`, para que la suite pueda correr en Linux/WSL con Node 18.19.1
+  sin alterar código de producción.
+
+### Fixed
+
+- **Validación integral y gestión real (Fase C, C-01/C-03)**:
+  - `confirmProjectDialog` deja de depender de que React ejecute el updater de `setState` de
+    forma síncrona: lee el diálogo vigente de una ref y comienza el POST antes de marcar `busy`.
+    En React 18 real, el flujo anterior quedaba en «Ejecutando la gestión…» sin enviar la
+    petición.
+  - La gestión `repair-manifest` envía el **UUID v4** del proyecto (no el `projectId` de registro)
+    y la rama explícita observada por el backend: `manifest-missing` → `missing`,
+    `manifest-invalid` → `invalid`; el servidor conserva la guarda `repair-branch-mismatch`.
+  - Tras registrar o gestionar con éxito se refrescan `/api/projects` e `/api/state`, para que
+    encabezado, selector y actividad reflejen el proyecto registrado y el evento nuevo.
+  - La identidad de sesión del diálogo de gestión se compara también para proyectos gestionados
+    (`sessionCwd`/`matchesHostCwd`), y el texto de coincidencias registradas deja de afirmar que
+    una ruta gestionada «no está registrada».
+  - `ACTION_HTTP_STATUS` mapea `invalid-project-id` y `missing-cwd` a HTTP 400.
+  - Evidencia de laboratorio aislado en Harness real `0.3.0-rc.3`: panel browser/API, login,
+    capacidades, inventario/cobertura coherentes, `loader` generador real (250 entradas), selector
+    con bloqueo/identidad, autocompletado, prevalidación, dos registros reales, persistencia tras
+    reinicio, `repair-manifest` real con UUID + rama `missing`, manifiesto del proyecto y evento
+    `project.manifest-anchored`, error controlado sin escritura, y tarball RC3 instalado en perfil
+    de laboratorio limpio. Perfil y almacén reales intactos.
+
+- **Integridad del inventario y registro de proyectos (Fase B)**: `inventoryEvidence()` y
+  `projectsPayload()` comparten una sola medición (`measureInventoryEvidence`) y publican la misma
+  `coverage` y el mismo `complete`; `projects` reutiliza el registro de workspaces y conserva las filas
+  de fuentes. `inventoryCoverage()` clasifica fuentes completas, incompletas, no consultadas, no
+  disponibles, opacas y con error, sin que una fuente opcional no disponible vuelva incompleto el
+  inventario; el cliente representa esa cobertura publicada y no recalcula una segunda fórmula.
+  `loader.entries()` se enumera como generador/iterable distinguiendo vacío, entradas, ausente y error.
+  El selector de workspaces recibe `registrable`/motivo desde el `hostCwd` real (nunca desde el query),
+  deshabilita y explica las opciones no registrables, y completa ruta canónica y nombre al elegir
+  workspace. El modo `manage` identifica la operación segura según el estado (registrar, adoptar o
+  reparar manifiesto), la confirma contra el backend, muestra errores y refresca el estado. Los errores
+  separan autenticación, registro de workspaces, catálogo de skills, inventario incompleto, identidad,
+  permiso y conflicto; ningún 503 se traduce por defecto a ausencia del servicio de conexión. Detalle en
+  [docs/FASE-B-INVENTARIO.md](docs/FASE-B-INVENTARIO.md).
+- **Compatibilidad con DeepSeek Harness 0.3.x (Fase A)**: adaptador de admisión por versión de
+  contrato. En 0.3.x el `PeerScope` admitido llega como tercer argumento del handler y la ruta
+  declara su política `auth` (`anonymous` sólo `GET`/`HEAD` de `health` y `capabilities`);
+  `connection.admit` ya no se llama en ese contrato (leía `connection.authentication` por el proxy
+  traceable de Cordis y devolvía `503 auth-unavailable`). El canal browser/api se clasifica por la
+  forma de la credencial verificada (`dsh-desktop-session` o `dsh-auth-<autoridad>` `v1.*` =
+  browser; `v2.*` o desconocida = api, fail-closed), sin usar `peer.interactions`. Los rechazos
+  `503` del Host en 0.2.x conservan su semántica. Evidencia y matriz en
+  [docs/HARNESS-COMPATIBILITY.md](docs/HARNESS-COMPATIBILITY.md).
+
 ## [1.1.0-rc.2] — 2026-11-26
 
 **Estado: RC no publicado, listo para aprobación humana.** Publica la identidad `dsh-lifecode-skill-center`
