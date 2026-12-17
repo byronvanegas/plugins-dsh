@@ -1,6 +1,6 @@
 # Installation
 
-This document covers installing, enabling, updating, and uninstalling **LifeCode Skill Center 1.0.1** in
+This document covers installing, enabling, updating, and uninstalling **LifeCode Skill Center 1.1.0-rc.3** in
 DeepSeek Harness. It also states exactly which installation route is verified and which is still pending.
 
 > **Status of GitHub installation: not verified.** The repository is a monorepo; the installable bundle is
@@ -81,7 +81,7 @@ curl -i http://127.0.0.1:<port>/lifecode-skill-center/api/capabilities
 Expected:
 
 - `health` → `200` with `{ "ok": true, "apiVersion": 1, ... }`.
-- `capabilities` → `200` with `contractVersion: 2`, `plugin.version: "1.0.1"`, and the advertised contract
+- `capabilities` → `200` with `contractVersion: 2`, `plugin.version: "1.1.0-rc.3"`, and the advertised contract
   surface (`projects`, `inventory`, `inspect-project`, `register-project`, `adopt-project`,
   `materialize-project`, `preflight`, `legacy-workspaces`, and `activity`). `GET /api/activity` appears in the
   announced `routes`; the addition is additive, so `contractVersion` stays at `2`.
@@ -135,7 +135,7 @@ dsh plugin add github:designerbyron/plugins-dsh#<sha>&path:/lifecode-skill-cente
 # Candidate C — pack the subdirectory and install the tarball
 cd plugins-dsh/lifecode-skill-center
 npm pack
-dsh plugin add ./local-lifecode-skill-center-1.0.1.tgz
+dsh plugin add ./local-lifecode-skill-center-1.1.0-rc.3.tgz
 ```
 
 A plain repository URL (`https://github.com/designerbyron/plugins-dsh.git`) is not enough: it names the

@@ -111,6 +111,16 @@ Write actions run the preflight first. A blocked preflight returns `409` with `c
 the findings, reasons, and evidence. Missing required evidence returns `409 evidence-incomplete`; it is never
 downgraded to a warning. AI-originated calls to approval-only actions return `approval-required`.
 
+`GET /inventory` and `GET /projects` share one measurement (`measureInventoryEvidence`): the same Host
+services (`workspaceRegistry`, `skills`, `loader`, `sessions`), the same merged source rows and one
+`coverage` object computed by `inventoryCoverage()`. `projects` reuses the workspace-registry read and
+preserves the full source list. `coverage.categories` separates complete, incomplete, not consulted,
+unavailable, opaque and error sources; optional unavailable/not-consulted/opaque sources do not make the
+inventory incomplete, while an error or an incomplete critical source does. `projects.discovered` rows
+include `registrable`, `matchesHostCwd`, `sessionCwd`, `blockedCode` and `blockedReason` derived only from
+the Host's `hostCwd`; the client disables and explains non-registrable selector options instead of
+recomputing coverage or accepting a client-supplied path as identity.
+
 ## 6. Events and the activity feed
 
 Operational writes append events to the journal. The activity layer normalizes them at read time:
@@ -146,13 +156,16 @@ Overview refresh.
 
 ## 8. Compatibility
 
+The Host connection contract 0.2.x/0.3.x — admission, peer and channel adapters — is documented in
+[HARNESS-COMPATIBILITY.md](HARNESS-COMPATIBILITY.md).
+
 The client and backend negotiate through `GET /capabilities`:
 
 ```json
 {
   "ok": true,
   "kind": "capabilities",
-  "plugin": { "id": "lifecode-skill-center", "version": "1.0.1" },
+  "plugin": { "id": "lifecode-skill-center", "version": "1.1.0-rc.3" },
   "apiVersion": 1,
   "contractVersion": 2,
   "capabilities": ["capabilities", "projects", "inventory", "activity", "..."],

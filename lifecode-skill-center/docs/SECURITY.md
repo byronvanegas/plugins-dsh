@@ -1,6 +1,6 @@
 # Security
 
-This document describes the security model of LifeCode Skill Center 1.0.1: what the plugin protects, what
+This document describes the security model of LifeCode Skill Center 1.1.0-rc.3: what the plugin protects, what
 it explicitly does not protect, and which limits are structural rather than temporary.
 
 ## 1. Security goals
@@ -33,7 +33,19 @@ server-side check, not a hidden button.
 - The API is mounted on the Host's web server under `/lifecode-skill-center/api`; the plugin does not open a
   second listener.
 - Requests pass the Host admission gate. The observed refusals are `401 unauthorized`, `403 forbidden`, and
-  `503 auth-unavailable` when the Host exposes no usable authentication context.
+  `503 auth-unavailable` when the Host exposes no usable authentication context; a Host rejection `503`
+  (authentication service unavailable) is now kept as `503`, not turned into `401`.
+- Two explicit contract adapters live in `index.js` (`admitRequest`) and `lib/channel.mjs`; see
+  [HARNESS-COMPATIBILITY.md](HARNESS-COMPATIBILITY.md). On 0.3.x the WebServer authenticates in
+  `webserver/authorize` and passes the admitted `PeerScope` as the third handler argument; the plugin
+  declares `route.auth` (`anonymous` only for `GET`/`HEAD` of `health` and `capabilities`, `required`
+  for everything else) and does not call `connection.admit`. A protected route reached without a peer on
+  a 0.3.x host fails closed with `503`. On 0.2.x the plugin keeps `connection.admit({headers})` and the
+  `connection.browserPeer` comparison.
+- The browser/api channel is decided by the form of the credential the Host already verified: the
+  private `dsh-desktop-session` cookie or a `v1.*` `dsh-auth-<authority>` cookie is `browser`; a `v2.*`
+  cookie or any unrecognized form is `api` (fail-closed: read-only). `peer.interactions` is never used
+  as a browser proof.
 - The `api` peer channel is restricted: it cannot POST mutations (`403 api-peer-restricted`).
 - Cross-origin requests are rejected (`403`) before the body is read.
 - `health` and `capabilities` are deliberately served before admission so that a client can distinguish
