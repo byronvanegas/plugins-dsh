@@ -2166,3 +2166,303 @@ test('exportar usa la skill y la versión elegidas y muestra checksum y bytes', 
   assert.match(harness.text(), /1234 bytes/, 'dice el tamaño del paquete');
   assert.match(harness.text(), /checksum/, 'y su checksum');
 });
+
+/* ------------------------------------------------------------------ Fase B */
+
+test('Fase B: la cobertura la publica el backend y el cliente la representa sin recalcular', async () => {
+  const coverage = {
+    complete: true,
+    truncated: false,
+    status: 'complete',
+    critical: ['state', 'filesystem-project', 'filesystem-view', 'skills-registry'],
+    criticalMissing: [],
+    categories: {
+      complete: ['state', 'workspace-registry', 'skills-registry', 'filesystem-project', 'filesystem-view', 'manifest'],
+      incomplete: [],
+      notConsulted: ['hermes-legacy'],
+      unavailable: ['loader', 'sessions'],
+      opaque: ['builtin-asar'],
+      error: [],
+    },
+    counts: { complete: 6, incomplete: 0, notConsulted: 1, unavailable: 2, opaque: 1, error: 0, total: 10 },
+    note: 'cobertura completa = fuentes críticas consultadas y sin errores; no implica consultar fuentes declaradas fuera del contrato (hermes-legacy, builtin-asar).',
+  };
+  const projects = defaultProjects();
+  projects.complete = true;
+  projects.coverage = coverage;
+  projects.current = { cwd: 'C:/work/alpha', workspaceId: 'ws-a', workspaceTitle: 'alpha', projectId: null, confidence: 'session', via: 'host-cwd' };
+  projects.sources = [
+    ...projects.sources,
+    { id: 'loader', status: 'unavailable', reason: 'sin-cargador' },
+    { id: 'sessions', status: 'unavailable', reason: 'sin-servicio' },
+  ];
+  const inventory = defaultInventory();
+  inventory.complete = true;
+  inventory.coverage = coverage;
+  inventory.sources = [
+    ...inventory.sources,
+    { id: 'loader', status: 'unavailable', reason: 'sin-cargador' },
+    { id: 'sessions', status: 'unavailable', reason: 'sin-servicio' },
+    { id: 'hermes-legacy', status: 'unavailable', reason: 'no-consultada' },
+    { id: 'builtin-asar', status: 'unavailable', reason: 'opaque-container' },
+  ];
+  const harness = await openProjects({
+    responder: async (call) => {
+      if (call.url.includes(`${API}/projects`)) return jsonResponse(200, projects);
+      if (call.url.includes(`${API}/inventory`)) return jsonResponse(200, inventory);
+      return undefined;
+    },
+  });
+  assert.doesNotMatch(harness.text(), /Inventario parcial/, 'fuentes opcionales no disponibles no vuelven parcial el inventario');
+  await harness.clickText('+ Registrar proyecto');
+  const dialogText = harness.text();
+  assert.match(dialogText, /Cobertura del inventario/);
+  assert.match(dialogText, /todas las fuentes críticas respondieron/, 'el texto de cobertura reflecta coverage.complete del backend');
+  assert.match(dialogText, /No consultadas: 1/);
+  assert.match(dialogText, /Opacas: 1/);
+  assert.doesNotMatch(dialogText, /Parcial:/);
+});
+
+test('Fase B: el selector advierte y bloquea workspaces que no puede registrar la sesión', async () => {
+  const projects = defaultProjects();
+  projects.current = { cwd: 'C:/work/alpha', workspaceId: 'ws-a', workspaceTitle: 'alpha', projectId: null, confidence: 'session', via: 'host-cwd' };
+  projects.discovered = [
+    {
+      workspaceId: 'ws-a', title: 'alpha', path: 'C:/work/alpha', canonicalPath: 'C:/work/alpha',
+      sessionCount: 2, availability: 'ok', projectId: 'proj-a', state: 'discovered',
+      sessionCwd: 'C:/work/alpha', matchesHostCwd: true, registrable: true, blockedCode: '', blockedReason: '',
+    },
+    {
+      workspaceId: 'ws-b', title: 'beta', path: 'C:/work/beta', canonicalPath: 'C:/work/beta',
+      sessionCount: 1, availability: 'ok', projectId: 'proj-b', state: 'discovered',
+      sessionCwd: 'C:/work/alpha', matchesHostCwd: false, registrable: false,
+      blockedCode: 'identity-from-client',
+      blockedReason: 'la ruta canónica del workspace no coincide con el cwd de la sesión actual del Host',
+    },
+  ];
+  const harness = await openProjects({
+    responder: async (call) => (call.url.includes(`${API}/projects`) ? jsonResponse(200, projects) : undefined),
+  });
+  await harness.clickText('+ Registrar proyecto');
+  const select = harness.all((node) => node.type === 'select' && harness.inNode(node, (child) => child.type === 'option' && textOf(child).includes('Elige un workspace')).length > 0)[0];
+  assert.ok(select, 'hay selector de workspaces');
+  const options = harness.inNode(select, (node) => node.type === 'option');
+  const alphaOption = options.find((node) => textOf(node).includes('alpha'));
+  const betaOption = options.find((node) => textOf(node).includes('beta'));
+  assert.equal(alphaOption.props.disabled, false);
+  assert.equal(betaOption.props.disabled, true, 'el workspace de otra carpeta no es seleccionable sin advertencia');
+  assert.match(textOf(betaOption), /no registrable/);
+  assert.match(harness.text(), /no coincide con la carpeta de la sesión actual del Host/i);
+
+  await harness.change(select, 'ws-b');
+  assert.equal(cardsCwd(harness), '', 'un workspace bloqueado no se selecciona');
+  const pathInput = harness.all((node) => node.type === 'input' && String(node.props?.placeholder ?? '').includes('ruta'))[0];
+  assert.ok(pathInput, 'hay entrada de ruta');
+  await harness.change(pathInput, 'C:/work/beta');
+  const review = harness.button('Revisar y continuar');
+  assert.equal(review.props.disabled, true, 'una ruta fuera de la sesión no pasa la prevalidación');
+  assert.match(String(review.props.title), /no coincide con la carpeta de la sesión actual del Host/i);
+  assert.equal(postsTo(harness, 'register-project').length, 0);
+});
+
+function cardsCwd(harness) {
+  const pathInputs = harness.all((node) => node.type === 'input' && String(node.props?.placeholder ?? '').includes('ruta'));
+  return pathInputs.length === 0 ? '' : String(pathInputs[0].props.value ?? '');
+}
+
+test('Fase B: al elegir workspace se completan ruta canónica y nombre, y el nombre editado es presentación', async () => {
+  const projects = defaultProjects();
+  projects.current = { cwd: 'C:/work/alpha', workspaceId: 'ws-a', workspaceTitle: 'alpha', projectId: null, confidence: 'session', via: 'host-cwd' };
+  projects.discovered = [{
+    workspaceId: 'ws-a', title: 'alpha', path: 'C:/work/alpha', canonicalPath: 'C:/work/alpha',
+    sessionCount: 2, availability: 'ok', projectId: 'proj-a', state: 'discovered',
+    sessionCwd: 'C:/work/alpha', matchesHostCwd: true, registrable: true, blockedCode: '', blockedReason: '',
+  }];
+  const harness = await openProjects({
+    responder: async (call) => (call.url.includes(`${API}/projects`) ? jsonResponse(200, projects) : undefined),
+  });
+  await harness.clickText('+ Registrar proyecto');
+  const select = harness.all((node) => node.type === 'select' && harness.inNode(node, (child) => child.type === 'option' && textOf(child).includes('Elige un workspace')).length > 0)[0];
+  await harness.change(select, 'ws-a');
+  const pathInput = harness.all((node) => node.type === 'input' && String(node.props?.placeholder ?? '').includes('ruta'))[0];
+  const nameInput = harness.all((node) => node.type === 'input' && String(node.props?.placeholder ?? '').includes('Nombre'))[0];
+  assert.equal(pathInput.props.value, 'C:/work/alpha', 'la ruta canónica se completa sola');
+  assert.equal(nameInput.props.value, 'alpha', 'el nombre visible se completa solo');
+  const text = harness.text();
+  assert.match(text, /ws-a/);
+  assert.match(text, /proj-a/);
+  assert.match(text, /Carpeta de la sesión \(Host\)/);
+  await harness.change(nameInput, 'Alpha Visible');
+  await harness.clickText('Revisar y continuar');
+  await harness.click(harness.buttonExact('Registrar proyecto')[0]);
+  const posts = postsTo(harness, 'register-project');
+  assert.equal(posts.length, 1);
+  assert.deepEqual(posts[0].body, {
+    action: 'register-project',
+    payload: { cwd: 'C:/work/alpha', name: 'Alpha Visible' },
+    cwd: '',
+  }, 'la ruta es la identidad y el nombre editado viaja como presentación');
+  assert.match(harness.text(), /Proyecto registrado/);
+});
+
+test('Fase B: el modo manage identifica la acción, confirma contra el backend y actualiza el estado', async () => {
+  const harness = await openProjects();
+  const alpha = harness.card('alpha');
+  assert.ok(alpha, 'existe la tarjeta alpha');
+  const manage = harness.inNode(alpha, (node) => node.type === 'button' && textOf(node).includes('Gestionar proyecto'))[0];
+  assert.ok(manage, 'la tarjeta ofrece gestionar');
+  await harness.click(manage);
+  assert.match(harness.text(), /Gestionar proyecto/);
+  assert.match(harness.text(), /Acción de gestión: registrar proyecto/);
+  const confirm = harness.buttons('Confirmar gestión: registrar proyecto')[0];
+  assert.ok(confirm, 'la confirmación identifica la acción');
+  const projectsBefore = harness.calls.filter((call) => call.url.includes(`${API}/projects`)).length;
+  await harness.click(confirm);
+  const posts = postsTo(harness, 'register-project');
+  assert.equal(posts.length, 1, 'confirmar ejecuta la operación, no sólo cierra');
+  assert.deepEqual(posts[0].body, { action: 'register-project', payload: { cwd: 'C:/work/alpha' }, cwd: '' });
+  assert.match(harness.text(), /Proyecto registrado/);
+  assert.equal(harness.buttons('Confirmar gestión: registrar proyecto').length, 0, 'el diálogo se cierra tras el 200');
+  assert.equal(harness.calls.filter((call) => call.url.includes(`${API}/projects`)).length > projectsBefore, true, 'refresca el inventario tras la respuesta');
+});
+
+test('Fase B: manage de un proyecto gestionado ejecuta repair-manifest y respeta el error del backend', async () => {
+  const successHarness = await openProjects();
+  await successHarness.clickText('Gestionados');
+  const managed = successHarness.card('managed-one');
+  assert.ok(managed, 'existe managed-one');
+  await successHarness.click(successHarness.inNode(managed, (node) => node.type === 'button' && textOf(node).includes('Gestionar proyecto'))[0]);
+  assert.match(successHarness.text(), /Acción de gestión: reparar manifiesto/);
+  const confirm = successHarness.buttons('Confirmar gestión: reparar manifiesto')[0];
+  assert.ok(confirm);
+  await successHarness.click(confirm);
+  const posts = postsTo(successHarness, 'repair-manifest');
+  assert.equal(posts.length, 1);
+  assert.deepEqual(posts[0].body, {
+    action: 'repair-manifest',
+    payload: { projectId: '12345678-aaaa-bbbb-cccc-1234567890ab', cwd: 'C:/work/managed' },
+    cwd: '',
+  }, 'la gestión de identidad envía el UUID del proyecto, no el slug de registro');
+  assert.match(successHarness.text(), /Gestión del proyecto completada/);
+  assert.equal(successHarness.buttons('Confirmar gestión: reparar manifiesto').length, 0);
+
+  const errorHarness = await openProjects({
+    responder: async (call) => {
+      if (call.method === 'POST' && call.body?.action === 'repair-manifest') {
+        return jsonResponse(409, {
+          ok: false,
+          error: {
+            code: 'preflight-blocked',
+            message: 'la prevalidación bloquea la reparación',
+            reasons: ['manifest-conflict'],
+            findings: [{ code: 'manifest-conflict', severity: 'block', message: 'el manifiesto no se puede reparar' }],
+          },
+        });
+      }
+      return undefined;
+    },
+  });
+  await errorHarness.clickText('Gestionados');
+  const managedError = errorHarness.card('managed-one');
+  await errorHarness.click(errorHarness.inNode(managedError, (node) => node.type === 'button' && textOf(node).includes('Gestionar proyecto'))[0]);
+  await errorHarness.click(errorHarness.buttons('Confirmar gestión: reparar manifiesto')[0]);
+  assert.equal(postsTo(errorHarness, 'repair-manifest').length, 1);
+  const text = errorHarness.text();
+  assert.match(text, /preflight-blocked/);
+  assert.match(text, /la prevalidación bloquea la reparación/);
+  assert.match(text, /Motivos del servidor/);
+  assert.doesNotMatch(text, /Gestión del proyecto completada/, 'no se anuncia éxito con un error del backend');
+  assert.ok(errorHarness.buttons('Confirmar gestión: reparar manifiesto').length >= 1, 'el diálogo sigue abierto para reintentar');
+});
+
+test('Fase C: manage repara con la rama observada (missing/invalid) según la identidad del backend', async () => {
+  for (const [identity, expectedBranch] of [['manifest-missing', 'missing'], ['manifest-invalid', 'invalid']]) {
+    const projects = {
+      ...defaultProjects(),
+      identity: {
+        ok: true,
+        items: [{
+          workspaceId: 'ws-m',
+          path: 'C:/work/managed',
+          projectId: 'proj-m',
+          uuid: '12345678-aaaa-bbbb-cccc-1234567890ab',
+          identity,
+          reasons: [identity === 'manifest-missing' ? 'no-manifest' : 'manifest-invalid'],
+        }],
+      },
+    };
+    const harness = await openProjects({
+      responder: async (call) => (call.url.includes(`${API}/projects`) ? jsonResponse(200, projects) : undefined),
+    });
+    await harness.clickText('Gestionados');
+    const managed = harness.card('managed-one');
+    assert.ok(managed, 'existe managed-one');
+    await harness.click(harness.inNode(managed, (node) => node.type === 'button' && textOf(node).includes('Gestionar proyecto'))[0]);
+    await harness.click(harness.buttons('Confirmar gestión: reparar manifiesto')[0]);
+    const posts = postsTo(harness, 'repair-manifest');
+    assert.equal(posts.length, 1);
+    assert.deepEqual(posts[0].body, {
+      action: 'repair-manifest',
+      payload: { projectId: '12345678-aaaa-bbbb-cccc-1234567890ab', cwd: 'C:/work/managed', branch: expectedBranch },
+      cwd: '',
+    }, `la rama explícita debe ser ${expectedBranch} cuando la identidad observada es ${identity}`);
+  }
+});
+
+test('Fase B: los 503 de workspace/skills tienen mensajes propios y no se confunden con conexión', async () => {
+  const workspaceHarness = await openProjects({
+    responder: async (call) => {
+      if (call.url.includes(`${API}/workspaces`)) {
+        return jsonResponse(503, { ok: false, error: { code: 'workspace-registry-unavailable', message: 'sin registro de workspaces' } });
+      }
+      return undefined;
+    },
+  });
+  await workspaceHarness.clickText('Identidad');
+  const workspaceText = workspaceHarness.text();
+  assert.match(workspaceText, /El registro de workspaces del Host no está disponible/);
+  assert.doesNotMatch(workspaceText, /servicio de conexión/);
+
+  const skillsHarness = await openProjects({
+    responder: async (call) => {
+      if (call.url.includes(`${API}/inventory`)) {
+        return jsonResponse(503, { ok: false, error: { code: 'skills-registry-unavailable', message: 'sin catálogo de skills' } });
+      }
+      return undefined;
+    },
+  });
+  const skillsText = skillsHarness.text();
+  assert.match(skillsText, /Falló la consulta del inventario de skills/);
+  assert.match(skillsText, /skills-registry-unavailable/);
+  assert.doesNotMatch(skillsText, /servicio de conexión/);
+});
+
+test('Fase B: los errores del diálogo separan autenticación, inventario, identidad, permiso y conflicto', async () => {
+  const cases = [
+    ['auth-unavailable', 503, /La autenticación del Host no está disponible/],
+    ['inventory-incomplete', 409, /El inventario no está completo/],
+    ['identity-from-client', 400, /La identidad no coincide con la sesión del Host/],
+    ['api-peer-restricted', 403, /Esta credencial no tiene permiso para cambiar el centro/],
+    ['preflight-blocked', 409, /Registro bloqueado por la prevalidación/],
+  ];
+  for (const [code, status, pattern] of cases) {
+    const harness = await openProjects({
+      responder: async (call) => {
+        if (call.method === 'POST' && call.body?.action === 'register-project') {
+          return jsonResponse(status, { ok: false, error: { code, message: `fallo ${code}` } });
+        }
+        return undefined;
+      },
+    });
+    await harness.clickText('+ Registrar proyecto');
+    const select = harness.all((node) => node.type === 'select' && asChildren(node).some((child) => textOf(child).includes('Elige un workspace')))[0];
+    await harness.change(select, 'ws-a');
+    await harness.clickText('Revisar y continuar');
+    await harness.click(harness.buttonExact('Registrar proyecto')[0]);
+    const text = harness.text();
+    assert.match(text, pattern, `título específico para ${code}`);
+    assert.match(text, new RegExp(code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.doesNotMatch(text, /Proyecto registrado/, `ningún éxito con ${code}`);
+    assert.doesNotMatch(text, /servicio de conexión/, `ningún 503 se traduce a ausencia de conexión (${code})`);
+  }
+});

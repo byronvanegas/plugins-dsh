@@ -627,6 +627,14 @@ window.__ModuleLoader__.load({
         'projects.error.code': 'código: {code}',
         'projects.error.notFound': 'Ese proyecto ya no existe en el registro',
         'projects.error.unknown': 'sin detalle',
+        'projects.error.authUnavailable': 'La autenticación del Host no está disponible en este momento.',
+        'projects.error.workspaceRegistryUnavailable': 'El registro de workspaces del Host no está disponible.',
+        'projects.error.skillsRegistryUnavailable': 'El catálogo de skills del Host no está disponible.',
+        'projects.error.inventoryIncomplete': 'El inventario no está completo: falta evidencia para afirmar el resultado.',
+        'projects.error.identityMismatch': 'La identidad no coincide con la sesión del Host: no se acepta esa ruta del cliente.',
+        'projects.error.projectConflict': 'Hay un conflicto de proyecto que impide la operación.',
+        'projects.error.permissionDenied': 'Esta credencial no tiene permiso para cambiar el centro.',
+        'projects.error.hostUnavailable': 'El Host no está disponible para esta operación.',
 
         'projects.register.blocked': 'Registro bloqueado por la prevalidación',
         'projects.register.evidence': 'No se escribió nada: la inspección no pudo completarse ({reason}).',
@@ -709,15 +717,17 @@ window.__ModuleLoader__.load({
         'projects.dialog.identity.none': 'no consta',
         'projects.dialog.availability': 'Disponibilidad',
         'projects.dialog.matches': 'Coincidencias con proyectos registrados',
-        'projects.dialog.matches.none': 'Ninguna coincidencia: la ruta no está registrada.',
+        'projects.dialog.matches.none': 'Sin otros proyectos registrados en esta ruta.',
         'projects.dialog.skills': 'Skills detectadas',
         'projects.dialog.skills.values': '{total} detectadas · {own} propias · {external} externas · {unknown} desconocidas',
         'projects.dialog.skills.unavailable': 'El inventario de skills no se pudo leer: no puedo afirmar cuántas hay.',
         'projects.dialog.conflicts': 'Conflictos',
         'projects.dialog.conflicts.none': 'Sin conflictos detectados.',
         'projects.dialog.coverage': 'Cobertura del inventario',
-        'projects.dialog.coverage.complete': 'Completa: todas las fuentes respondieron.',
-        'projects.dialog.coverage.partial': 'Parcial: falta al menos una fuente; lo que no se pudo comprobar no se cuenta.',
+        'projects.dialog.coverage.complete': 'Completa: todas las fuentes críticas respondieron sin errores.',
+        'projects.dialog.coverage.partial': 'Parcial: falta al menos una fuente crítica o hay un error real; lo que no se pudo comprobar no se cuenta.',
+        'projects.dialog.coverage.transparent': 'Cobertura completa no significa que todas las fuentes imaginables se hayan consultado: las fuentes declaradas fuera del contrato se informan aparte.',
+        'projects.dialog.coverage.categories': 'Consultadas completas: {complete} · Incompletas: {incomplete} · No consultadas: {notConsulted} · No disponibles: {unavailable} · Opacas: {opaque} · Con error: {error}',
         'projects.dialog.ops': 'Operaciones',
         'projects.dialog.ops.allowed': 'Permitidas',
         'projects.dialog.ops.blocked': 'Bloqueadas',
@@ -725,6 +735,20 @@ window.__ModuleLoader__.load({
         'projects.dialog.ops.reason.state': 'El estado «{state}» no permite registrar.',
         'projects.dialog.ops.reason.noPath': 'Falta la ruta del proyecto.',
         'projects.dialog.ops.reason.alreadyRegistered': 'Esa ruta ya está registrada en el centro.',
+        'projects.dialog.ops.reason.identityMismatch': 'La ruta no coincide con la carpeta de la sesión actual del Host.',
+        'projects.dialog.ops.reason.workspaceUnavailable': 'El workspace no está disponible en el Host.',
+        'projects.dialog.ops.reason.noProjectId': 'Falta la identidad del proyecto para esta operación.',
+        'projects.dialog.ops.reason.noManageAction': 'No hay una operación de gestión segura para este estado.',
+        'projects.dialog.sessionCwd': 'Carpeta de la sesión (Host)',
+        'projects.dialog.sessionMatch': 'Coincide con la sesión',
+        'projects.dialog.sessionMismatch': 'No coincide con la sesión: no se puede registrar desde aquí',
+        'projects.dialog.notRegistrable': 'no registrable',
+        'projects.dialog.notRegistrableList': 'Workspaces que no se pueden registrar en esta sesión: {items}',
+        'projects.dialog.manageAction': 'Acción de gestión',
+        'projects.dialog.manageHint': 'La confirmación ejecuta esta operación en el backend; no se informa éxito hasta recibir su respuesta.',
+        'projects.dialog.manageConfirm': 'Confirmar gestión: {action}',
+        'projects.dialog.manageConfirming': 'Ejecutando la gestión…',
+        'projects.dialog.confirmSummary.manage': 'Qué se va a ejecutar',
         'projects.dialog.back': 'Atrás',
         'projects.dialog.cancel': 'Cancelar',
         'projects.dialog.close': 'Cerrar',
@@ -1038,6 +1062,7 @@ window.__ModuleLoader__.load({
         'toast.published': 'Versión publicada.',
         'toast.forked': 'Skill derivada.',
         'toast.project': 'Proyecto registrado.',
+        'toast.projectManaged': 'Gestión del proyecto completada.',
         'toast.version': 'Versión del proyecto actualizada.',
         'toast.blocked': 'No se puede desde la IA: {message}',
         'integrity.title': 'Centro ilegible',
@@ -1773,6 +1798,14 @@ window.__ModuleLoader__.load({
         'projects.error.code': 'code: {code}',
         'projects.error.notFound': 'That project no longer exists in the registry',
         'projects.error.unknown': 'no detail',
+        'projects.error.authUnavailable': 'Host authentication is not available right now.',
+        'projects.error.workspaceRegistryUnavailable': 'The Host workspace registry is not available.',
+        'projects.error.skillsRegistryUnavailable': 'The Host skill catalog is not available.',
+        'projects.error.inventoryIncomplete': 'The inventory is incomplete: there is not enough evidence to assert the result.',
+        'projects.error.identityMismatch': 'Identity does not match the Host session: that client-supplied path is not accepted.',
+        'projects.error.projectConflict': 'A project conflict prevents this operation.',
+        'projects.error.permissionDenied': 'This credential is not allowed to change the center.',
+        'projects.error.hostUnavailable': 'The Host is not available for this operation.',
 
         'projects.register.blocked': 'Registration blocked by preflight',
         'projects.register.evidence': 'Nothing was written: the inspection could not complete ({reason}).',
@@ -1855,15 +1888,17 @@ window.__ModuleLoader__.load({
         'projects.dialog.identity.none': 'not recorded',
         'projects.dialog.availability': 'Availability',
         'projects.dialog.matches': 'Matches with registered projects',
-        'projects.dialog.matches.none': 'No match: the path is not registered.',
+        'projects.dialog.matches.none': 'No other registered projects at this path.',
         'projects.dialog.skills': 'Skills detected',
         'projects.dialog.skills.values': '{total} detected · {own} own · {external} external · {unknown} unknown',
         'projects.dialog.skills.unavailable': 'The skill inventory could not be read: I cannot assert how many there are.',
         'projects.dialog.conflicts': 'Conflicts',
         'projects.dialog.conflicts.none': 'No conflicts detected.',
         'projects.dialog.coverage': 'Inventory coverage',
-        'projects.dialog.coverage.complete': 'Complete: every source answered.',
-        'projects.dialog.coverage.partial': 'Partial: at least one source is missing; what could not be checked is not counted.',
+        'projects.dialog.coverage.complete': 'Complete: every critical source answered without errors.',
+        'projects.dialog.coverage.partial': 'Partial: at least one critical source is missing or there is a real error; what could not be checked is not counted.',
+        'projects.dialog.coverage.transparent': 'Complete coverage does not mean every imaginable source was consulted: sources declared outside the contract are reported separately.',
+        'projects.dialog.coverage.categories': 'Consulted complete: {complete} · Incomplete: {incomplete} · Not consulted: {notConsulted} · Unavailable: {unavailable} · Opaque: {opaque} · With error: {error}',
         'projects.dialog.ops': 'Operations',
         'projects.dialog.ops.allowed': 'Allowed',
         'projects.dialog.ops.blocked': 'Blocked',
@@ -1871,6 +1906,20 @@ window.__ModuleLoader__.load({
         'projects.dialog.ops.reason.state': 'The «{state}» state does not allow registering.',
         'projects.dialog.ops.reason.noPath': 'The project path is missing.',
         'projects.dialog.ops.reason.alreadyRegistered': 'That path is already registered in the center.',
+        'projects.dialog.ops.reason.identityMismatch': 'The path does not match the current Host session folder.',
+        'projects.dialog.ops.reason.workspaceUnavailable': 'The workspace is not available in the Host.',
+        'projects.dialog.ops.reason.noProjectId': 'The project identity is missing for this operation.',
+        'projects.dialog.ops.reason.noManageAction': 'There is no safe management operation for this state.',
+        'projects.dialog.sessionCwd': 'Session folder (Host)',
+        'projects.dialog.sessionMatch': 'Matches the session',
+        'projects.dialog.sessionMismatch': 'Does not match the session: cannot register from here',
+        'projects.dialog.notRegistrable': 'not registrable',
+        'projects.dialog.notRegistrableList': 'Workspaces that cannot be registered in this session: {items}',
+        'projects.dialog.manageAction': 'Management action',
+        'projects.dialog.manageHint': 'Confirmation runs this operation on the backend; success is not reported before its response arrives.',
+        'projects.dialog.manageConfirm': 'Confirm management: {action}',
+        'projects.dialog.manageConfirming': 'Running management…',
+        'projects.dialog.confirmSummary.manage': 'What is going to run',
         'projects.dialog.back': 'Back',
         'projects.dialog.cancel': 'Cancel',
         'projects.dialog.close': 'Close',
@@ -2184,6 +2233,7 @@ window.__ModuleLoader__.load({
         'toast.published': 'Version published.',
         'toast.forked': 'Skill forked.',
         'toast.project': 'Project registered.',
+        'toast.projectManaged': 'Project management completed.',
         'toast.version': 'Project version updated.',
         'toast.blocked': 'The AI cannot do this: {message}',
         'integrity.title': 'Unreadable center',
@@ -4358,6 +4408,19 @@ function OverviewView({ t, lang, snapshot, panelContext, onOpen, onNavigate, onI
       return Array.isArray(allowed) && allowed.length > 0 ? allowed : ['read', 'inspect'];
     }
 
+    // B-06: operación de gestión que corresponde al estado sin ofrecer acciones destructivas nuevas.
+    // `detach-project` no se propone nunca desde este diálogo (no tiene flujo implementado aquí).
+    function manageOperationFor(entry, allowed) {
+      const state = text(entry?.state) !== '' ? entry.state : entry?.discoveredFlag === true ? 'discovered' : '';
+      const preferred = state === 'discovered'
+        ? 'register-project'
+        : state === 'external-managed'
+          ? 'adopt-project'
+          : (state === 'managed' || state === 'unavailable' || state === 'healthy') ? 'repair-manifest' : '';
+      if (preferred === '') return '';
+      return Array.isArray(allowed) && allowed.includes(preferred) ? preferred : '';
+    }
+
     function normalizePath(value) {
       const raw = typeof value === 'string' ? value.trim() : '';
       if (raw === '') return '';
@@ -4436,12 +4499,10 @@ function OverviewView({ t, lang, snapshot, panelContext, onOpen, onNavigate, onI
     // Una categoría ausente es `null` ⇒ «sin comprobar»; nunca 0. Se toleran las claves heredadas
     // (`lifecode/plugin/local/materialized`) para no romper con un backend anterior.
     function skillOwnerSummary(inventoryData) {
-      const sources = asArray(inventoryData?.sources);
-      const degraded = sources.some((source) => {
-        const status = text(source?.status);
-        return status === 'unavailable' || status === 'error' || status === 'incomplete';
-      });
-      const complete = inventoryData?.complete === true && degraded === false;
+      // B-02: la cobertura la calcula y publica el backend. El cliente sólo representa el resultado;
+      // no vuelve a deducir «parcial» mirando una lista de fuentes por su cuenta.
+      const coverage = isPlainRecord(inventoryData?.coverage) ? inventoryData.coverage : null;
+      const complete = coverage !== null ? coverage.complete === true : inventoryData?.complete === true;
       const summary = inventoryData?.summary;
       const total = Number.isFinite(summary?.total) ? summary.total : null;
       if (!isPlainRecord(summary)) {
@@ -4604,7 +4665,14 @@ function OverviewView({ t, lang, snapshot, panelContext, onOpen, onNavigate, onI
       // Modo heredado: el backend no publica inventario, así que la UI no atribuye skills, colisiones
       // ni conflictos. Esos valores se quedan en `null` y la vista escribe «sin comprobar».
       const legacyMode = projectsData === null || projectsData === undefined;
-      const inventoryComplete = inventoryData !== null && inventoryData !== undefined && inventoryData.complete !== false;
+      const coverage = isPlainRecord(inventoryData?.coverage)
+        ? inventoryData.coverage
+        : isPlainRecord(projectsData?.coverage)
+          ? projectsData.coverage
+          : null;
+      const inventoryComplete = coverage !== null
+        ? coverage.complete === true
+        : inventoryData !== null && inventoryData !== undefined && inventoryData.complete !== false;
       const inventoryTruncated = inventoryData?.truncated === true;
       const inspectionFlags = { inventoryPartial: !legacyMode && (inventoryComplete === false || inventoryTruncated === true) };
       for (const entry of entries) {
@@ -4630,6 +4698,41 @@ function OverviewView({ t, lang, snapshot, panelContext, onOpen, onNavigate, onI
         entry.isCurrent = selectedProjectId !== '' && text(entry.projectId) === selectedProjectId;
         entry.inspectionStatus = text(entry.inspection?.status) !== '' ? entry.inspection.status : 'not-run';
         entry.inspectionState = projectInspectionState(entry, inspectionFlags);
+        // B-04: la registrabilidad de un workspace viene decidida por el backend a partir del `hostCwd`
+        // de la sesión. Sin ese dato (mocks antiguos/legacy) se conserva el comportamiento anterior.
+        const discovery = entry.discovered ?? null;
+        const registration = isPlainRecord(discovery?.registration) ? discovery.registration : null;
+        const availabilityBlocked = discovery !== null
+          && text(discovery.availability) !== ''
+          && discovery.availability !== 'ok';
+        entry.registrable = discovery === null
+          ? true
+          : discovery.registrable !== false && registration?.allowed !== false && availabilityBlocked !== true;
+        entry.blockedCode = text(discovery?.blockedCode)
+          || text(registration?.code)
+          || (availabilityBlocked === true ? 'workspace-unavailable' : '');
+        entry.blockedReason = text(discovery?.blockedReason)
+          || text(registration?.reason)
+          || (availabilityBlocked === true ? 'el workspace no está disponible en el Host' : '');
+        entry.sessionCwd = text(discovery?.sessionCwd) || text(projectsData?.current?.cwd);
+        entry.matchesHostCwd = discovery?.matchesHostCwd === true || discovery?.matchesHostCwd === false
+          ? discovery.matchesHostCwd
+          : null;
+        if (entry.matchesHostCwd === null && entry.sessionCwd !== '' && text(entry.cwd) !== '') {
+          entry.matchesHostCwd = samePath(entry.cwd, entry.sessionCwd);
+        }
+        // La observación de identidad del backend dice si el manifiesto del proyecto falta, es inválido
+        // o coincide; el diálogo la usa para elegir la rama explícita de `repair-manifest`.
+        const identityObservation = legacyMode ? null : asArray(projectsData?.identity?.items).find((item) => {
+          if (!isPlainRecord(item)) return false;
+          const itemWorkspace = text(item.workspaceId);
+          const entryWorkspace = text(entry.workspace?.workspaceId);
+          if (itemWorkspace !== '' && entryWorkspace !== '' && itemWorkspace === entryWorkspace) return true;
+          const itemProject = text(item.projectId);
+          if (itemProject !== '' && text(entry.projectId) !== '' && itemProject === entry.projectId) return true;
+          return samePath(item.path, entry.canonicalPath) || samePath(item.path, entry.cwd);
+        }) ?? null;
+        entry.identityObservation = identityObservation;
       }
       entries.sort((left, right) => String(left.name).localeCompare(String(right.name)));
 
@@ -4653,7 +4756,8 @@ function OverviewView({ t, lang, snapshot, panelContext, onOpen, onNavigate, onI
         external: ownerSummary === null ? null : ownerSummary.external,
         unknown: ownerSummary === null ? null : ownerSummary.unknown,
         collisions: inventoryAvailable ? inventoryCollisions.length : null,
-        complete: legacyMode ? null : projectsData.complete === true,
+        complete: legacyMode ? null : coverage !== null ? coverage.complete === true : projectsData.complete === true,
+        coverage: coverage ?? null,
         truncated: inventoryAvailable ? inventoryData.truncated === true : false,
         generatedAt: projectsData?.generatedAt ?? inventoryData?.generatedAt ?? null,
         sources: { projects: asArray(projectsData?.sources), inventory: asArray(inventoryData?.sources) },
@@ -4667,6 +4771,8 @@ function OverviewView({ t, lang, snapshot, panelContext, onOpen, onNavigate, onI
       return {
         entries,
         summary,
+        coverage: coverage ?? null,
+        currentHostCwd: text(projectsData?.current?.cwd),
         inventoryAvailable,
         generatedAt: summary.generatedAt,
         inventory: {
@@ -4783,25 +4889,55 @@ function OverviewView({ t, lang, snapshot, panelContext, onOpen, onNavigate, onI
       const target = dialogTarget(view, dialog);
       const entry = target.entry;
       const state = entry?.state ?? 'discovered';
+      const mode = dialog?.mode === 'manage' ? 'manage' : 'register';
       const allowed = projectOperations(state);
+      const operation = mode === 'manage' ? manageOperationFor(entry, allowed) : 'register-project';
       const blocked = [];
-      if (!allowed.includes('register-project')) blocked.push({ reason: 'state', state });
-      if (target.cwd === '') blocked.push({ reason: 'noPath' });
-      if (target.matches.length > 0) blocked.push({ reason: 'alreadyRegistered' });
+      const addBlock = (reason, extra = {}) => {
+        if (!blocked.some((item) => item.reason === reason)) blocked.push({ reason, ...extra });
+      };
+      if (operation === '') addBlock('noManageAction', { state });
+      else if (!allowed.includes(operation)) addBlock('state', { state });
+      if (operation === 'register-project') {
+        if (target.cwd === '') addBlock('noPath');
+        if (target.matches.length > 0) addBlock('alreadyRegistered');
+        if (entry?.registrable === false) addBlock('identityMismatch');
+        const sessionCwd = text(view?.currentHostCwd) || text(entry?.sessionCwd);
+        if (sessionCwd !== '' && target.cwd !== '' && !samePath(target.cwd, sessionCwd)) addBlock('identityMismatch');
+        if (entry?.discoveredFlag === true && text(entry?.availability) !== '' && entry.availability !== 'ok') addBlock('workspaceUnavailable');
+      } else if (operation !== '') {
+        // `repair-manifest` es una operación de identidad: el backend exige el UUID v4 canónico del
+        // proyecto, no el projectId de registro. `adopt-project` sigue usando el projectId.
+        const projectId = operation === 'repair-manifest'
+          ? text(entry?.registration?.uuid)
+          : (text(dialog?.projectId) || text(entry?.projectId));
+        if (projectId === '') addBlock('noProjectId');
+        if (target.cwd === '') addBlock('noPath');
+      }
       const sources = [...asArray(view?.summary?.sources?.projects), ...asArray(view?.summary?.sources?.inventory)];
-      const coverageComplete = view?.summary?.complete === true && view?.inventoryAvailable === true
-        && sources.every((source) => source.status === 'complete');
+      // La cobertura es el resultado publicado por el backend; nunca se recalcula sobre las fuentes.
+      const coverage = isPlainRecord(view?.coverage)
+        ? view.coverage
+        : isPlainRecord(view?.summary?.coverage)
+          ? view.summary.coverage
+          : null;
+      const coverageComplete = coverage !== null
+        ? coverage.complete === true
+        : (view?.summary?.complete === true && view?.inventoryAvailable === true);
       return {
         target,
         entry,
         state,
+        mode,
+        operation,
         allowed,
         blocked,
         skills: entry?.skillStats ?? emptySkillStats(),
         collisions: entry?.collisions ?? [],
         sources,
+        coverage,
         coverageComplete,
-        canConfirm: blocked.length === 0 && target.cwd !== '',
+        canConfirm: operation !== '' && blocked.length === 0 && target.cwd !== '',
       };
     }
 
@@ -5614,6 +5750,13 @@ function OverviewView({ t, lang, snapshot, panelContext, onOpen, onNavigate, onI
       else if (code === 'evidence-incomplete') title = t('projects.register.evidence', { reason: text(error.reason) !== '' ? error.reason : (text(error.message) !== '' ? error.message : t('projects.error.unknown')) });
       else if (code === 'project-exists') title = t('projects.register.exists');
       else if (code === 'project-not-found') title = t('projects.error.notFound');
+      else if (code === 'auth-unavailable') title = t('projects.error.authUnavailable');
+      else if (code === 'workspace-registry-unavailable') title = t('projects.error.workspaceRegistryUnavailable');
+      else if (code === 'skills-registry-unavailable') title = t('projects.error.skillsRegistryUnavailable');
+      else if (code === 'inventory-incomplete') title = t('projects.error.inventoryIncomplete');
+      else if (code === 'identity-from-client' || code === 'identity-conflict' || code === 'path-mismatch') title = t('projects.error.identityMismatch');
+      else if (code === 'api-peer-restricted' || code === 'forbidden') title = t('projects.error.permissionDenied');
+      else if (code === 'project-conflict' || code === 'path-conflict' || code === 'uuid-duplicated') title = t('projects.error.projectConflict');
       const findings = asArray(error.findings);
       const sources = asArray(error.sources);
       const reasons = asArray(error.reasons);
@@ -5873,15 +6016,32 @@ function OverviewView({ t, lang, snapshot, panelContext, onOpen, onNavigate, onI
         ? t('projects.dialog.ops.reason.state', { state: item.state ?? '?' })
         : item.reason === 'noPath'
           ? t('projects.dialog.ops.reason.noPath')
-          : t('projects.dialog.ops.reason.alreadyRegistered')).join(' · ');
+          : item.reason === 'alreadyRegistered'
+            ? t('projects.dialog.ops.reason.alreadyRegistered')
+            : item.reason === 'identityMismatch'
+              ? t('projects.dialog.ops.reason.identityMismatch')
+              : item.reason === 'workspaceUnavailable'
+                ? t('projects.dialog.ops.reason.workspaceUnavailable')
+                : item.reason === 'noProjectId'
+                  ? t('projects.dialog.ops.reason.noProjectId')
+                  : t('projects.dialog.ops.reason.noManageAction')).join(' · ');
     }
 
     function ProjectDialog({ t, lang, view, dialog, onClose, onField, onStep, onConfirm }) {
       if (dialog === null || dialog === undefined) return null;
       const preflight = buildPreflight(view, dialog);
+      const manageMode = dialog.mode === 'manage';
+      const manageAction = preflight.operation;
+      const actionLabel = text(manageAction) !== '' ? t('projects.op.' + manageAction) : '';
       const candidates = asArray(view?.entries).filter((entry) => entry.discoveredFlag === true);
+      const blockedCandidates = candidates.filter((entry) => entry.registrable === false);
       const blockedText = projectDialogBlockedText(t, preflight.blocked);
-      const title = dialog.mode === 'manage' ? t('projects.dialog.title.manage') : t('projects.dialog.title.register');
+      const workspaceBlockText = (entry) => {
+        if (text(entry?.blockedCode) === 'identity-from-client') return t('projects.dialog.ops.reason.identityMismatch');
+        if (text(entry?.blockedCode) === 'workspace-unavailable') return t('projects.dialog.ops.reason.workspaceUnavailable');
+        return text(entry?.blockedReason) !== '' ? entry.blockedReason : t('projects.dialog.notRegistrable');
+      };
+      const title = manageMode ? t('projects.dialog.title.manage') : t('projects.dialog.title.register');
       const errorNotice = e(ActionErrorNotice, { t, error: dialog.error });
       const busy = dialog.busy === true;
       const steps = e('div', { className: 'lsc-steps' },
@@ -5889,7 +6049,7 @@ function OverviewView({ t, lang, snapshot, panelContext, onOpen, onNavigate, onI
         e('span', { className: cx('lsc-step', dialog.step === 2 ? 'active' : null) }, e('b', null, '2'), t('projects.dialog.step.confirm')),
       );
 
-      const picker = dialog.mode === 'manage'
+      const picker = manageMode
         ? e('div', { className: 'lsc-col', style: { gap: 2, marginBottom: 10 } },
             e('span', { className: 'lsc-hint' }, t('projects.dialog.identity') + ': ' + (text(preflight.target.entry?.name) === '' ? t('projects.dialog.pickEmpty') : preflight.target.entry.name)),
             e('span', { className: 'lsc-project-path' }, text(preflight.target.cwd) === '' ? t('projects.dialog.ops.reason.noPath') : preflight.target.cwd),
@@ -5902,19 +6062,51 @@ function OverviewView({ t, lang, snapshot, panelContext, onOpen, onNavigate, onI
                 : e('select', {
                     className: 'lsc-select',
                     value: dialog.workspaceId,
-                    onChange: (event) => onField({ workspaceId: event.target.value, cwd: '', error: null }),
+                    onChange: (event) => {
+                      const value = event.target.value;
+                      const selected = candidates.find((entry) => text(entry.workspace?.workspaceId) === value) ?? null;
+                      if (selected !== null && selected.registrable === false) {
+                        onField({ workspaceId: '', cwd: '', name: '', nameTouched: false, error: null });
+                        return;
+                      }
+                      onField({
+                        workspaceId: value,
+                        cwd: selected === null ? '' : (text(selected.canonicalPath) || text(selected.cwd)),
+                        name: selected === null ? '' : text(selected.name),
+                        nameTouched: false,
+                        error: null,
+                      });
+                    },
                   },
                     e('option', { value: '' }, t('projects.dialog.pickPlaceholder')),
-                    candidates.map((entry) => e('option', { key: entry.key, value: entry.workspace?.workspaceId ?? '' }, `${entry.name} · ${entry.cwd}`)),
+                    candidates.map((entry) => e('option', {
+                      key: entry.key,
+                      value: entry.workspace?.workspaceId ?? '',
+                      disabled: entry.registrable === false,
+                      title: entry.registrable === false ? workspaceBlockText(entry) : undefined,
+                    }, `${entry.name} · ${entry.cwd}${entry.registrable === false ? ` · ${t('projects.dialog.notRegistrable')}` : ''}`)),
                   ),
             ),
+            blockedCandidates.length === 0
+              ? null
+              : e('p', { className: 'lsc-hint', style: { margin: '2px 0 6px' } }, t('projects.dialog.notRegistrableList', {
+                  items: blockedCandidates.map((entry) => `${entry.name}: ${workspaceBlockText(entry)}`).join(' · '),
+                })),
             e('div', { className: 'lsc-field' },
               e('label', { className: 'lsc-label' }, t('projects.dialog.path')),
               e('input', {
                 className: 'lsc-input',
                 placeholder: t('projects.dialog.pathPlaceholder'),
                 value: dialog.cwd,
-                onChange: (event) => onField({ cwd: event.target.value, error: null }),
+                readOnly: text(view?.currentHostCwd) !== '',
+                onChange: (event) => {
+                  const next = event.target.value;
+                  const selected = text(dialog.workspaceId) === ''
+                    ? null
+                    : candidates.find((entry) => text(entry.workspace?.workspaceId) === text(dialog.workspaceId)) ?? null;
+                  const keepSelection = selected !== null && samePath(text(selected.canonicalPath) || text(selected.cwd), next);
+                  onField({ cwd: next, ...(keepSelection ? {} : { workspaceId: '' }), error: null });
+                },
               }),
             ),
             e('div', { className: 'lsc-field' },
@@ -5923,22 +6115,37 @@ function OverviewView({ t, lang, snapshot, panelContext, onOpen, onNavigate, onI
                 className: 'lsc-input',
                 placeholder: t('projects.dialog.namePlaceholder'),
                 value: dialog.name,
-                onChange: (event) => onField({ name: event.target.value, error: null }),
+                onChange: (event) => onField({ name: event.target.value, nameTouched: true, error: null }),
               }),
             ),
           );
 
       const review = e('div', null,
         picker,
+        preflight.entry?.registrable === false
+          ? e('div', { className: 'lsc-notice', role: 'status' }, e('p', { style: { margin: 0 } }, workspaceBlockText(preflight.entry)))
+          : null,
         e(Section, { title: t('projects.dialog.identity') },
           e('div', { className: 'lsc-col', style: { gap: 2 } },
             e('div', { className: 'lsc-row' }, e('span', { className: 'lsc-hint', style: { minWidth: 88 } }, t('projects.dialog.path.canonical')), e('span', { className: 'lsc-mono', style: { minWidth: 0, wordBreak: 'break-all' } }, text(preflight.target.cwd) === '' ? t('projects.dialog.ops.reason.noPath') : preflight.target.cwd)),
             e('div', { className: 'lsc-row' }, e('span', { className: 'lsc-hint', style: { minWidth: 88 } }, t('projects.dialog.identity.workspace')), e('span', { style: { fontSize: 11 } }, preflight.entry?.workspace?.workspaceId ?? t('projects.dialog.identity.none'))),
             e('div', { className: 'lsc-row' }, e('span', { className: 'lsc-hint', style: { minWidth: 88 } }, t('projects.dialog.identity.projectId')), e('span', { style: { fontSize: 11 } }, preflight.entry?.projectId ?? t('projects.dialog.identity.none'))),
             e('div', { className: 'lsc-row' }, e('span', { className: 'lsc-hint', style: { minWidth: 88 } }, t('projects.dialog.identity.uuid')), e('span', { style: { fontSize: 11 } }, preflight.entry?.registration?.uuid ?? t('projects.dialog.identity.none'))),
+            e('div', { className: 'lsc-row' }, e('span', { className: 'lsc-hint', style: { minWidth: 88 } }, t('projects.dialog.sessionCwd')), e('span', { style: { fontSize: 11, minWidth: 0, wordBreak: 'break-all' } }, text(view?.currentHostCwd) === '' ? t('projects.dialog.identity.none') : view.currentHostCwd)),
+            e('div', { className: 'lsc-row' }, e('span', { className: 'lsc-hint', style: { minWidth: 88 } }, t('projects.dialog.sessionMatch')), e('span', { style: { fontSize: 11 } }, preflight.entry?.matchesHostCwd === true ? t('projects.dialog.sessionMatch') : preflight.entry?.matchesHostCwd === false ? t('projects.dialog.sessionMismatch') : t('projects.dialog.identity.none'))),
             e('div', { className: 'lsc-row' }, e('span', { className: 'lsc-hint', style: { minWidth: 88 } }, t('projects.dialog.availability')), e('span', null, e(Pill, { tone: preflight.entry?.availability === 'ok' ? 'ok' : preflight.entry?.availability === 'missing-dir' ? 'warn' : 'mute' }, preflight.entry?.availability === 'ok' ? t('projects.availability.ok') : preflight.entry?.availability === 'missing-dir' ? t('projects.availability.missing') : t('projects.availability.unknown')))),
           ),
         ),
+        manageMode
+          ? e(Section, { title: t('projects.dialog.manageAction') },
+              manageAction === ''
+                ? e('p', { className: 'lsc-hint' }, t('projects.dialog.ops.reason.noManageAction'))
+                : e('div', null,
+                    e('p', { className: 'lsc-hint' }, `${t('projects.dialog.manageAction')}: ${actionLabel}`),
+                    e('p', { className: 'lsc-hint' }, t('projects.dialog.manageHint')),
+                  ),
+            )
+          : null,
         e(Section, { title: t('projects.dialog.matches') },
           preflight.target.matches.length === 0
             ? e('p', { className: 'lsc-hint' }, t('projects.dialog.matches.none'))
@@ -5962,6 +6169,19 @@ function OverviewView({ t, lang, snapshot, panelContext, onOpen, onNavigate, onI
         ),
         e(Section, { title: t('projects.dialog.coverage') },
           e('p', { className: 'lsc-hint' }, preflight.coverageComplete ? t('projects.dialog.coverage.complete') : t('projects.dialog.coverage.partial')),
+          preflight.coverage === null
+            ? null
+            : e('p', { className: 'lsc-hint' }, t('projects.dialog.coverage.categories', {
+                complete: preflight.coverage.counts?.complete ?? 0,
+                incomplete: preflight.coverage.counts?.incomplete ?? 0,
+                notConsulted: preflight.coverage.counts?.notConsulted ?? 0,
+                unavailable: preflight.coverage.counts?.unavailable ?? 0,
+                opaque: preflight.coverage.counts?.opaque ?? 0,
+                error: preflight.coverage.counts?.error ?? 0,
+              })),
+          preflight.coverage === null
+            ? null
+            : e('p', { className: 'lsc-hint' }, t('projects.dialog.coverage.transparent')),
           preflight.sources.length === 0
             ? null
             : e('div', null, preflight.sources.map((source, index) => e('div', { key: 'coverage:' + index, className: 'lsc-finding-row' },
@@ -5978,13 +6198,19 @@ function OverviewView({ t, lang, snapshot, panelContext, onOpen, onNavigate, onI
       );
 
       const confirmation = e('div', null,
-        e(Section, { title: t('projects.dialog.confirmSummary') },
-          e('div', { className: 'lsc-col', style: { gap: 2 } },
-            e('div', { className: 'lsc-row' }, e('span', { className: 'lsc-hint', style: { minWidth: 88 } }, t('projects.dialog.path.canonical')), e('span', { className: 'lsc-mono', style: { minWidth: 0, wordBreak: 'break-all' } }, preflight.target.cwd)),
-            e('div', { className: 'lsc-row' }, e('span', { className: 'lsc-hint', style: { minWidth: 88 } }, t('projects.dialog.name')), e('span', { style: { fontSize: 11 } }, text(dialog.name) === '' ? (text(preflight.target.entry?.name) === '' ? t('projects.dialog.identity.none') : preflight.target.entry.name) : dialog.name)),
-          ),
+        e(Section, { title: manageMode ? t('projects.dialog.confirmSummary.manage') : t('projects.dialog.confirmSummary') },
+          manageMode
+            ? e('div', { className: 'lsc-col', style: { gap: 2 } },
+                e('div', { className: 'lsc-row' }, e('span', { className: 'lsc-hint', style: { minWidth: 88 } }, t('projects.dialog.manageAction')), e('span', { style: { fontSize: 11 } }, actionLabel === '' ? t('projects.dialog.ops.reason.noManageAction') : actionLabel)),
+                e('div', { className: 'lsc-row' }, e('span', { className: 'lsc-hint', style: { minWidth: 88 } }, t('projects.dialog.path.canonical')), e('span', { className: 'lsc-mono', style: { minWidth: 0, wordBreak: 'break-all' } }, text(preflight.target.cwd) === '' ? t('projects.dialog.ops.reason.noPath') : preflight.target.cwd)),
+                e('div', { className: 'lsc-row' }, e('span', { className: 'lsc-hint', style: { minWidth: 88 } }, t('projects.dialog.identity.projectId')), e('span', { style: { fontSize: 11 } }, text(manageAction === 'repair-manifest' ? preflight.entry?.registration?.uuid : preflight.entry?.projectId) === '' ? t('projects.dialog.identity.none') : (manageAction === 'repair-manifest' ? preflight.entry.registration.uuid : preflight.entry.projectId))),
+              )
+            : e('div', { className: 'lsc-col', style: { gap: 2 } },
+                e('div', { className: 'lsc-row' }, e('span', { className: 'lsc-hint', style: { minWidth: 88 } }, t('projects.dialog.path.canonical')), e('span', { className: 'lsc-mono', style: { minWidth: 0, wordBreak: 'break-all' } }, preflight.target.cwd)),
+                e('div', { className: 'lsc-row' }, e('span', { className: 'lsc-hint', style: { minWidth: 88 } }, t('projects.dialog.name')), e('span', { style: { fontSize: 11 } }, text(dialog.name) === '' ? (text(preflight.target.entry?.name) === '' ? t('projects.dialog.identity.none') : preflight.target.entry.name) : dialog.name)),
+              ),
         ),
-        e('p', { className: 'lsc-hint' }, t('projects.register.confirmHint')),
+        e('p', { className: 'lsc-hint' }, manageMode ? t('projects.dialog.manageHint') : t('projects.register.confirmHint')),
         errorNotice,
       );
 
@@ -6002,9 +6228,17 @@ function OverviewView({ t, lang, snapshot, panelContext, onOpen, onNavigate, onI
             e('span', { className: 'lsc-spacer' }),
             dialog.step === 2
               ? e('button', { type: 'button', className: 'lsc-btn ghost small', disabled: busy, onClick: () => { if (busy) return; onStep(1); } }, t('projects.dialog.back'))
-              : e('button', { type: 'button', className: 'lsc-btn ghost small', disabled: busy, onClick: () => { if (busy) return; onClose(); } }, t('projects.dialog.cancel')),
-            dialog.mode === 'manage'
-              ? e('button', { type: 'button', className: 'lsc-btn small', disabled: busy, onClick: () => { if (busy) return; onClose(); } }, t('projects.dialog.close'))
+              : e('button', { type: 'button', className: 'lsc-btn ghost small', disabled: busy, onClick: () => { if (busy) return; onClose(); } }, manageMode ? t('projects.dialog.close') : t('projects.dialog.cancel')),
+            manageMode
+              ? manageAction === ''
+                ? e('button', { type: 'button', className: 'lsc-btn small', disabled: busy, onClick: () => { if (busy) return; onClose(); } }, t('projects.dialog.close'))
+                : e('button', {
+                    type: 'button',
+                    className: 'lsc-btn primary small',
+                    disabled: busy || preflight.canConfirm !== true,
+                    title: preflight.canConfirm === true ? '' : blockedText,
+                    onClick: () => { if (busy || preflight.canConfirm !== true) return; onConfirm(); },
+                  }, busy ? t('projects.dialog.manageConfirming') : t('projects.dialog.manageConfirm', { action: actionLabel }))
               : dialog.step === 1
                 ? e('button', {
                     type: 'button',
@@ -8415,16 +8649,23 @@ function AnalyticsView({ t, lang, snapshot, onMigrate, migrationBusy, migrationR
       }
 
       /**
-       * El texto de una negativa de autenticación, o `''` si el estado no habla de credenciales.
+       * Traducción de una negativa de autenticación/servicio, o `''` si el estado no habla de eso.
        *
-       * El servidor ya contesta 401/403/503 con su propio mensaje técnico; en la ventana hace falta algo
-       * que se pueda accionar. Se traduce aquí, y no con el `t` de la vista, porque `load` y `openPanel`
-       * se memoizan una sola vez.
+       * El código del cuerpo manda: un 503 de `workspace-registry-unavailable` o
+       * `skills-registry-unavailable` NO es «este harness no ofrece el servicio de conexión». Sólo
+       * `auth-unavailable` recibe ese texto; un 503 sin código conocido deja hablar al servidor.
        */
-      function authMessageFor(status) {
-        const key =
-          Number(status) === 401 ? 'auth.missing' : Number(status) === 403 ? 'auth.forbidden' : Number(status) === 503 ? 'auth.unavailable' : '';
-        return key === '' ? '' : translate(readLanguage(locale), key);
+      function authMessageFor(status, code = '') {
+        const lang = readLanguage(locale);
+        const failureCode = text(code);
+        const httpStatus = Number(status);
+        if (failureCode === 'auth-unavailable') return translate(lang, 'auth.unavailable');
+        if (failureCode === 'workspace-registry-unavailable') return translate(lang, 'projects.error.workspaceRegistryUnavailable');
+        if (failureCode === 'skills-registry-unavailable') return translate(lang, 'projects.error.skillsRegistryUnavailable');
+        if (failureCode === 'api-peer-restricted') return translate(lang, 'projects.error.permissionDenied');
+        if (httpStatus === 401) return translate(lang, 'auth.missing');
+        if (httpStatus === 403) return translate(lang, 'auth.forbidden');
+        return '';
       }
 
       function Panel() {
@@ -8503,6 +8744,8 @@ function AnalyticsView({ t, lang, snapshot, onMigrate, migrationBusy, migrationR
         const [compat, setCompat] = useState(null);
         const [projectDetail, setProjectDetail] = useState(null);
         const [projectDialog, setProjectDialog] = useState(null);
+        const projectDialogRef = useRef(null);
+        projectDialogRef.current = projectDialog;
         // Ficha de skill: modal de nivel de panel, resuelta contra el inventario global ya cargado.
         const [skillDetailKey, setSkillDetailKey] = useState('');
         const projectsBusyRef = useRef(false);
@@ -8659,7 +8902,7 @@ function AnalyticsView({ t, lang, snapshot, onMigrate, migrationBusy, migrationR
             const data = parsed.data;
             if (!live()) return null;
             if (!parsed.ok || !data || data.ok !== true) {
-              setError(authMessageFor(response.status) || data?.message || parsed.message);
+              setError(authMessageFor(response.status, text(data?.code) || text(data?.error?.code)) || data?.message || parsed.message);
               return null;
             }
             // La recarga rápida (sin barrido) no vuelve a caminar el disco: conservamos lo último
@@ -8728,7 +8971,7 @@ function AnalyticsView({ t, lang, snapshot, onMigrate, migrationBusy, migrationR
             const data = parsed.data;
             if (!live()) return;
             if (!parsed.ok || !data || data.ok !== true) {
-              setError(authMessageFor(response.status) || data?.message || parsed.message);
+              setError(authMessageFor(response.status, text(data?.code) || text(data?.error?.code)) || data?.message || parsed.message);
               return;
             }
             setSnapshot(data);
@@ -8760,12 +9003,18 @@ function AnalyticsView({ t, lang, snapshot, onMigrate, migrationBusy, migrationR
             const parsed = await readJson(response);
             const data = parsed.data;
             if (!parsed.ok || !data) {
-              setWorkspacesError(authMessageFor(response.status) || parsed.message);
+              setWorkspacesError(authMessageFor(response.status, text(data?.code) || text(data?.error?.code)) || parsed.message);
               return null;
             }
             if (data.ok !== true) {
+              const code = text(data?.code) || text(data?.error?.code);
               setWorkspaces(null);
-              setWorkspacesError(text(data.message) !== '' ? data.message : t('projects.discover.unavailable'));
+              setWorkspacesError(
+                authMessageFor(response.status, code)
+                || text(data?.message)
+                || text(data?.error?.message)
+                || t('projects.discover.unavailable'),
+              );
               return null;
             }
             setWorkspacesError('');
@@ -9037,6 +9286,7 @@ function AnalyticsView({ t, lang, snapshot, onMigrate, migrationBusy, migrationR
             workspaceId: text(entry?.workspace?.workspaceId) !== '' ? entry.workspace.workspaceId : '',
             cwd: text(entry?.canonicalPath) !== '' ? entry.canonicalPath : text(entry?.cwd),
             name: text(entry?.name) !== '' ? entry.name : '',
+            nameTouched: false,
             projectId: text(entry?.projectId) !== '' ? entry.projectId : '',
             busy: false,
             error: null,
@@ -9045,14 +9295,14 @@ function AnalyticsView({ t, lang, snapshot, onMigrate, migrationBusy, migrationR
 
         const openProjectRegister = useCallback(() => {
           if (!compatActionsEnabled(compat)) return;
-          setProjectDialog({ mode: 'register', step: 1, workspaceId: '', cwd: '', name: '', projectId: '', busy: false, error: null });
+          setProjectDialog({ mode: 'register', step: 1, workspaceId: '', cwd: '', name: '', nameTouched: false, projectId: '', busy: false, error: null });
         }, [compat]);
 
         const updateProjectDialog = useCallback((patch) => {
           setProjectDialog((previous) => previous === null ? previous : ({ ...previous, ...(patch ?? {}) }));
         }, []);
 
-        const closeProjectDialog = useCallback(() => { setProjectDialog(null); }, []);
+        const closeProjectDialog = useCallback(() => { projectDialogRef.current = null; setProjectDialog(null); }, []);
 
         const projectView = useMemo(
           () => buildProjectView({ projectsData, inventoryData, legacy: legacyProjects, panelProjectId: panelContext.projectId }),
@@ -9070,35 +9320,72 @@ function AnalyticsView({ t, lang, snapshot, onMigrate, migrationBusy, migrationR
           : asArray(inventoryData?.collisions).filter((collision) => text(collision?.key) === text(skillDetailEntry.canonicalName ?? skillDetailEntry.name)
             || asArray(collision?.rows).some((row) => text(row?.key) === text(skillDetailEntry.key)));
 
-        const confirmProjectRegister = useCallback(async () => {
+        const confirmProjectDialog = useCallback(async () => {
           if (!compatActionsEnabled(compat)) return null;
-          let currentDialog = null;
-          setProjectDialog((previous) => {
-            currentDialog = previous;
-            if (previous === null || previous.busy === true) return previous;
-            return { ...previous, busy: true, error: null };
-          });
+          // El estado actual se lee de la ref: no se depende de que React ejecute un updater de
+          // setState de forma síncrona (en React 18 puede diferirse y el diálogo quedaba en
+          // «Ejecutando la gestión…» sin llegar a enviar el POST).
+          const currentDialog = projectDialogRef.current;
           if (currentDialog === null || currentDialog.busy === true) return null;
-          // Al elegir un workspace descubierto no se escribe la ruta a mano: se resuelve la canónica del
-          // mismo inventario que muestra la prevalidación, para que confirmar y revisar hablen de lo mismo.
-          const resolvedCwd = dialogTarget(projectView, currentDialog).cwd;
-          const cwdValue = text(currentDialog.cwd) !== '' ? currentDialog.cwd : resolvedCwd;
-          if (cwdValue === '') {
+          const busyDialog = { ...currentDialog, busy: true, error: null };
+          projectDialogRef.current = busyDialog;
+          setProjectDialog(busyDialog);
+          const preflight = buildPreflight(projectView, currentDialog);
+          if (preflight.canConfirm !== true) {
             setProjectDialog((previous) => previous === null ? previous : ({ ...previous, busy: false }));
             return null;
           }
-          const payload = { cwd: cwdValue };
-          if (text(currentDialog.name) !== '') payload.name = currentDialog.name;
-          if (text(currentDialog.projectId) !== '') payload.projectId = currentDialog.projectId;
-          const result = await postProjectAction('register-project', payload);
+          const mode = currentDialog.mode === 'manage' ? 'manage' : 'register';
+          const operation = mode === 'manage' ? preflight.operation : 'register-project';
+          if (operation === '') {
+            setProjectDialog((previous) => previous === null ? previous : ({ ...previous, busy: false }));
+            return null;
+          }
+          // La ruta canónica se resuelve con el mismo objetivo que muestra la prevalidación. El nombre
+          // auto-completado es presentación: sólo viaja si la persona lo modificó; la identidad sale
+          // del workspace/ruta que conoce el Host, nunca del nombre.
+          const target = preflight.target;
+          const resolvedCwd = text(target.cwd) !== '' ? target.cwd : dialogTarget(projectView, currentDialog).cwd;
+          const payload = {};
+          if (operation === 'register-project') {
+            const cwdValue = text(currentDialog.cwd) !== '' ? currentDialog.cwd : resolvedCwd;
+            if (cwdValue === '') {
+              setProjectDialog((previous) => previous === null ? previous : ({ ...previous, busy: false }));
+              return null;
+            }
+            payload.cwd = cwdValue;
+            if (currentDialog.nameTouched === true && text(currentDialog.name) !== '') payload.name = currentDialog.name;
+          } else {
+            const projectId = operation === 'repair-manifest'
+              ? text(preflight.entry?.registration?.uuid)
+              : (text(currentDialog.projectId) || text(preflight.entry?.projectId));
+            if (projectId === '') {
+              setProjectDialog((previous) => previous === null ? previous : ({ ...previous, busy: false }));
+              return null;
+            }
+            payload.projectId = projectId;
+            // `repair-manifest` escribe en la carpeta del proyecto: se le pasa la ruta canónica del
+            // Host/entrada, no una ruta inventada por el usuario. La rama es explícita: la identidad
+            // observada por el backend distingue manifiesto ausente (`missing`) de inválido (`invalid`).
+            if (operation === 'repair-manifest') {
+              if (resolvedCwd !== '') payload.cwd = resolvedCwd;
+              const identityState = text(preflight.entry?.identityObservation?.identity);
+              if (identityState === 'manifest-missing') payload.branch = 'missing';
+              else if (identityState === 'manifest-invalid') payload.branch = 'invalid';
+            }
+          }
+          const result = await postProjectAction(operation, payload);
           if (result.ok === true) {
+            projectDialogRef.current = null;
             setProjectDialog(null);
-            notify(t('toast.project'), 'ok');
-            await loadProjects();
+            notify(operation === 'register-project' ? t('toast.project') : t('toast.projectManaged'), 'ok');
+            // El refresco de proyectos actualiza la lista, pero el encabezado y el selector beben de
+            // `/api/state`: sin él, un proyecto recién registrado seguía diciendo «sin registrar».
+            await Promise.all([loadProjects(), load()]);
             return result;
           }
           const failure = {
-            code: result.code || 'register-failed',
+            code: result.code || `${operation}-failed`,
             status: result.status,
             message: result.message,
             reasons: asArray(result.data?.reasons ?? result.data?.error?.reasons),
@@ -9107,7 +9394,7 @@ function AnalyticsView({ t, lang, snapshot, onMigrate, migrationBusy, migrationR
           };
           setProjectDialog((previous) => previous === null ? previous : ({ ...previous, busy: false, error: failure }));
           return result;
-        }, [compat, loadProjects, notify, postProjectAction, projectView, t]);
+        }, [compat, load, loadProjects, notify, postProjectAction, projectView, t]);
 
         // «Copiar diagnóstico» del modo incompatible: JSON saneado, sin rutas de usuario ni payloads
         // completos. Si el portapapeles no existe, se dice; nunca se finge que copió.
@@ -9197,7 +9484,7 @@ function AnalyticsView({ t, lang, snapshot, onMigrate, migrationBusy, migrationR
             if (!parsed.ok || !result || result.ok === false) {
               const failure = result !== null && typeof result?.error === 'object' ? result.error : result;
               const code = String(failure?.code ?? '');
-              const message = authMessageFor(response.status) || failure?.message || parsed.message;
+              const message = authMessageFor(response.status, code) || failure?.message || parsed.message;
               if (quiet) {
                 return {
                   ...(result !== null && typeof result === 'object' ? result : {}),
@@ -9627,7 +9914,7 @@ function AnalyticsView({ t, lang, snapshot, onMigrate, migrationBusy, migrationR
             const parsed = await readJson(response);
             const result = parsed.data ?? null;
             if (!parsed.ok || result === null) {
-              const message = authMessageFor(response.status) || parsed.message || `HTTP ${response.status}`;
+              const message = authMessageFor(response.status, text(result?.code) || text(result?.error?.code)) || parsed.message || `HTTP ${response.status}`;
               setMigrateResult({ ok: false, text: t('schema.result.failed', { code: `HTTP ${response.status}`, message }) });
               return;
             }
@@ -9908,7 +10195,7 @@ function AnalyticsView({ t, lang, snapshot, onMigrate, migrationBusy, migrationR
               onClose: closeProjectDialog,
               onField: updateProjectDialog,
               onStep: (step) => updateProjectDialog({ step }),
-              onConfirm: confirmProjectRegister,
+              onConfirm: confirmProjectDialog,
             })
             : null,
           skillDetailEntry === null
