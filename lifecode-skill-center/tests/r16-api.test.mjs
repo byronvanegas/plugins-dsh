@@ -157,7 +157,7 @@ test('GET inventory: fuentes completas, entradas propias/externas/globales/legac
   const response = await inventoryPayload({ root, skills, loader, hostCwd: cwd, dshHome, agentsHome, materializedRoot: materialized, now: NOW });
   assert.equal(response.status, 200);
   const body = response.body;
-  assert.deepEqual(Object.keys(body), ['ok', 'apiVersion', 'contractVersion', 'generatedAt', 'complete', 'truncated', 'sources', 'entries', 'collisions', 'summary']);
+  assert.deepEqual(Object.keys(body), ['ok', 'apiVersion', 'contractVersion', 'generatedAt', 'complete', 'truncated', 'coverage', 'sources', 'entries', 'collisions', 'summary']);
   assert.equal(body.ok, true);
   assert.equal(body.apiVersion, API_VERSION);
   assert.equal(body.generatedAt, NOW);
@@ -308,7 +308,7 @@ test('GET projects: los siete estados, siete workspaces y compatibilidad de iden
   });
   assert.equal(response.status, 200);
   const body = response.body;
-  assert.deepEqual(Object.keys(body), ['ok', 'apiVersion', 'contractVersion', 'generatedAt', 'readable', 'complete', 'sources', 'discovered', 'projects', 'current', 'summary', 'identity']);
+  assert.deepEqual(Object.keys(body), ['ok', 'apiVersion', 'contractVersion', 'generatedAt', 'readable', 'complete', 'coverage', 'sources', 'discovered', 'projects', 'current', 'summary', 'identity']);
   assert.equal(body.ok, true);
   assert.equal(body.apiVersion, API_VERSION);
   assert.equal(body.readable, true);

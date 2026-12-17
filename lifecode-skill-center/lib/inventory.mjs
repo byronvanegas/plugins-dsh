@@ -50,6 +50,65 @@ const SOURCE_LABELS = {
 
 export const DEFAULT_LIMITS = { maxEntries: 2000, maxBytes: 4 * 1024 * 1024, maxRootEntries: 500 };
 
+/** Fuentes cuya ausencia sí invalida la cobertura; el resto son opcionales y se declaran aparte. */
+export const COVERAGE_CRITICAL_IDS = Object.freeze(['state', 'filesystem-project', 'filesystem-view', 'skills-registry']);
+
+const COVERAGE_OPAQUE_IDS = new Set(['builtin-asar']);
+const COVERAGE_OPAQUE_REASONS = new Set(['opaque-container']);
+const COVERAGE_NOT_QUERIED_REASONS = new Set(['outside-dsh-home', 'sin-lectura-de-manifiestos', 'no-consultada', 'no-observada']);
+
+/**
+ * Cobertura del inventario calculada UNA sola vez por el backend.
+ *
+ * Distingue fuentes completas y consultadas, incompletas, disponibles pero no consultadas, no
+ * disponibles, opacas por limitación del Host y con errores reales. Una fuente opcional no
+ * disponible/no consultada/opaca NO vuelve incompleto el inventario; un error o una fuente crítica
+ * sin completar sí. La cobertura completa no afirma que existan o se hayan consultado fuentes fuera
+ * del contrato declarado.
+ */
+export function inventoryCoverage({ sources = [], truncated = false } = {}) {
+  const list = (Array.isArray(sources) ? sources : []).filter((row) => isObject(row) && safeText(row.id) !== '');
+  const categories = { complete: [], incomplete: [], notConsulted: [], unavailable: [], opaque: [], error: [] };
+  const statusById = new Map();
+  for (const row of list) {
+    const id = safeText(row.id);
+    const rawStatus = safeText(row.status) || 'unavailable';
+    const status = ['complete', 'incomplete', 'unavailable', 'error'].includes(rawStatus) ? rawStatus : 'unavailable';
+    const reason = safeText(row.reason);
+    statusById.set(id, status);
+    const category = status === 'complete'
+      ? 'complete'
+      : status === 'incomplete'
+        ? 'incomplete'
+        : status === 'error'
+          ? 'error'
+          : (COVERAGE_OPAQUE_IDS.has(id) || COVERAGE_OPAQUE_REASONS.has(reason))
+            ? 'opaque'
+            : COVERAGE_NOT_QUERIED_REASONS.has(reason)
+              ? 'notConsulted'
+              : 'unavailable';
+    if (!categories[category].includes(id)) categories[category].push(id);
+  }
+  const criticalMissing = COVERAGE_CRITICAL_IDS.filter((id) => statusById.get(id) !== 'complete');
+  const complete = truncated !== true
+    && categories.error.length === 0
+    && categories.incomplete.length === 0
+    && criticalMissing.length === 0;
+  const counts = {};
+  for (const [key, values] of Object.entries(categories)) counts[key] = values.length;
+  counts.total = list.length;
+  return {
+    complete,
+    truncated: truncated === true,
+    status: truncated === true ? 'truncated' : complete ? 'complete' : 'partial',
+    critical: [...COVERAGE_CRITICAL_IDS],
+    criticalMissing,
+    categories,
+    counts,
+    note: 'cobertura completa = fuentes críticas consultadas y sin errores; no implica consultar fuentes declaradas fuera del contrato (hermes-legacy, builtin-asar).',
+  };
+}
+
 const HOST_RANKS = {
   'project-dsh': { rank: 100, scope: 'project', kind: 'host' },
   'project-agents': { rank: 200, scope: 'project', kind: 'host' },
@@ -971,11 +1030,22 @@ export async function collectInventory(adaptersOrContext = {}, maybeContext = {}
       warnings.push({ code: 'inventory-truncated', severity: 'warn', message: 'El inventario se cortó por límite de entradas o de bytes; no es la lista completa.' });
     }
 
-    // Cargador de plugins: informativo; no aporta skills por sí mismo.
+    // Cargador de plugins: informativo; no aporta skills por sí mismo. `loader.entries()` devuelve un
+    // generador (o cualquier iterable), no necesariamente un Array: se enumera una sola vez y se
+    // distinguen el generador vacío, el que rinde entradas, la fuente ausente y el error real.
     if (typeof adapters?.getLoaderEntries === 'function') {
       try {
-        const loaderEntries = await adapters.getLoaderEntries();
-        sourceStatus(sourceMap, 'loader', 'complete', Array.isArray(loaderEntries) ? '' : 'sin-entradas');
+        const produced = await adapters.getLoaderEntries();
+        const iterable = produced !== null && produced !== undefined && typeof produced !== 'string'
+          && (typeof produced[Symbol.iterator] === 'function' || typeof produced[Symbol.asyncIterator] === 'function');
+        if (!iterable) {
+          sourceStatus(sourceMap, 'loader', 'error', 'loader-shape');
+          warnings.push({ code: 'loader-error', severity: 'warn', message: 'El cargador de plugins devolvió un valor que no se puede enumerar.' });
+        } else {
+          let count = 0;
+          for await (const _entry of produced) count += 1;
+          sourceStatus(sourceMap, 'loader', 'complete', count === 0 ? 'generador vacío: 0 entradas' : `${count} entrada(s)`, { found: count });
+        }
       } catch (error) {
         sourceStatus(sourceMap, 'loader', 'error', error?.code ?? 'loader-error');
         warnings.push({ code: 'loader-error', severity: 'warn', message: 'El cargador de plugins no respondió.' });

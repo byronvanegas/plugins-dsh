@@ -7,6 +7,7 @@
  */
 
 import { cwdKey, normalizeCwd, projectIdFor, projectNameFor } from './format.mjs';
+import { inventoryCoverage } from './inventory.mjs';
 
 export const PROJECT_STATES = [
   'discovered',
@@ -249,9 +250,16 @@ function normalizeSources(sources, inventorySources) {
     if (!isObject(source)) continue;
     const id = safeText(source.id);
     if (id === '') continue;
-    map.set(id, { id, status: safeText(source.status) || 'unavailable', reason: safeText(source.reason) });
+    map.set(id, {
+      ...source,
+      id,
+      status: safeText(source.status) || 'unavailable',
+      reason: safeText(source.reason),
+    });
   }
-  return SOURCE_IDS.map((id) => map.get(id) ?? { id, status: 'unavailable', reason: 'no-observada' });
+  const core = SOURCE_IDS.map((id) => map.get(id) ?? { id, status: 'unavailable', reason: 'no-observada' });
+  const extras = [...map.values()].filter((row) => !SOURCE_IDS.includes(row.id));
+  return [...core, ...extras];
 }
 
 function indexBy(value, keys = []) {
@@ -377,6 +385,7 @@ export function buildProjectsPayload({
   hostCwd = '',
   inventory = null,
   sources = [],
+  coverage = null,
   now = '',
   manifests = null,
   inspections = null,
@@ -386,7 +395,22 @@ export function buildProjectsPayload({
   currentVia = '',
 } = {}) {
   const generatedAt = typeof now === 'string' && now !== '' ? now : new Date().toISOString();
+  const rawSources = Array.isArray(sources) ? sources : Array.isArray(inventory?.sources) ? inventory.sources : [];
   const normalizedSources = normalizeSources(sources, inventory?.sources);
+  const effectiveCoverage = isObject(coverage)
+    ? coverage
+    : rawSources.length === 0
+      ? {
+          complete: true,
+          truncated: false,
+          status: 'complete',
+          critical: [],
+          criticalMissing: [],
+          categories: { complete: [], incomplete: [], notConsulted: [], unavailable: [], opaque: [], error: [] },
+          counts: { complete: 0, incomplete: 0, notConsulted: 0, unavailable: 0, opaque: 0, error: 0, total: normalizedSources.length },
+          note: '',
+        }
+      : inventoryCoverage({ sources: normalizedSources, truncated: false });
   const workspaceList = list(workspaces).map(normalizeWorkspace).filter(Boolean);
   const records = Object.entries(mapValue(state?.projects)).map(([projectId, record]) => ({ projectId, record }));
   const manifestIndex = indexBy(manifests, ['projectId', 'cwd', 'path']);
@@ -454,11 +478,23 @@ export function buildProjectsPayload({
   for (const candidate of manifestCandidates(manifests)) {
     if (candidate.cwd !== '') manifestCwds.add(cwdKey(candidate.cwd));
   }
+  const hostNormalized = normalizeCwd(hostCwd);
+  const hostKey = cwdKey(hostNormalized);
   const discovered = [];
   for (const workspace of workspaceList) {
-    if (workspace.availability !== 'ok' || workspace.path === '') continue;
+    if (workspace.path === '') continue;
     if (recordCwds.has(workspace.canonicalPath) || manifestCwds.has(workspace.canonicalPath)) continue;
     if (knownIds.has(projectIdFor(workspace.path))) continue;
+    // B-04: la sesión viva (hostCwd, nunca una ruta del cliente) decide si el workspace es
+    // registrable. Si no coincide o la carpeta no está disponible, la fila sigue visible pero
+    // marcada y con el motivo explícito para que el selector la deshabilite y lo explique.
+    const matchesHostCwd = hostKey === '' ? null : workspace.canonicalPath === hostKey;
+    const availabilityOk = workspace.availability === 'ok';
+    const blocked = !availabilityOk
+      ? { code: 'workspace-unavailable', reason: 'el workspace no está disponible en el Host (carpeta ausente o no verificada)' }
+      : matchesHostCwd === false
+        ? { code: 'identity-from-client', reason: 'la ruta canónica del workspace no coincide con el cwd de la sesión actual del Host' }
+        : null;
     discovered.push({
       workspaceId: workspace.workspaceId,
       title: workspace.title,
@@ -468,10 +504,14 @@ export function buildProjectsPayload({
       availability: workspace.availability,
       projectId: projectIdFor(workspace.path),
       state: 'discovered',
+      sessionCwd: hostKey === '' ? '' : hostNormalized,
+      matchesHostCwd,
+      registrable: blocked === null,
+      blockedCode: blocked?.code ?? '',
+      blockedReason: blocked?.reason ?? '',
     });
   }
 
-  const hostNormalized = normalizeCwd(hostCwd);
   const hostWorkspace = workspaceForPath(workspaceList, hostNormalized);
   const hostRecord = records.find(({ record }) => {
     const key = cwdKey(record?.cwd);
@@ -502,7 +542,6 @@ export function buildProjectsPayload({
     identityConflict: projects.filter((project) => project.state === 'identity-conflict').length,
     partiallyInspected: projects.filter((project) => project.state === 'partially-inspected').length,
   };
-  const complete = normalizedSources.every((source) => source.status !== 'error' && source.status !== 'incomplete');
   return {
     sources: normalizedSources,
     projects: projects.map(publicSummary),
@@ -510,7 +549,8 @@ export function buildProjectsPayload({
     current,
     summary,
     generatedAt,
-    complete,
+    complete: effectiveCoverage.complete === true,
+    coverage: effectiveCoverage,
   };
 }
 

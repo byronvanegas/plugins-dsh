@@ -154,6 +154,8 @@ const ACTION_HTTP_STATUS = Object.freeze({
   'host-action-unsupported': 501,
   'identity-from-client': 400,
   'invalid-cwd': 400,
+  'invalid-project-id': 400,
+  'missing-cwd': 400,
   'invalid-id': 400,
   'confirmation-required': 400,
   'invalid-bundle': 400,
@@ -725,6 +727,7 @@ export function handleApiRequest({
         registry,
         skills,
         loader,
+        sessions,
         hostCwd,
         cwd,
         now,
@@ -1190,15 +1193,9 @@ function inventoryAdapters({ skills, loader, dshHome, agentsHome, materialized }
     readFile: (path) => readFileSync(path, 'utf8'),
     realpath: (path) => realpathSync(path),
     listSkills: typeof skills?.snapshot === 'function' ? ({ cwd } = {}) => skills.snapshot({ cwd }) : null,
-    getLoaderEntries: typeof loader?.entries === 'function'
-      ? () => {
-        try {
-          return loader.entries();
-        } catch {
-          return null;
-        }
-      }
-      : null,
+    // El núcleo enumera el generador y distingue vacío/entradas/error: aquí no se captura la excepción
+    // para no convertir un fallo real en una fuente «sin entradas».
+    getLoaderEntries: typeof loader?.entries === 'function' ? () => loader.entries() : null,
     // Datos de entorno ya resueltos por el adaptador Cordis: el núcleo no lee `process.env`.
     dshHome: String(dshHome ?? ''),
     agentsHome: String(agentsHome ?? ''),
@@ -1304,16 +1301,17 @@ async function workspaceRegistrySource({ registry = null, hostCwd = '' } = {}) {
     return {
       row: evidenceSourceRow('workspace-registry', 'unavailable', shape.reason ?? 'el Host no ofrece el registro de workspaces'),
       workspaces: [],
+      items: [],
     };
   }
   let items;
   try {
     items = await registry.list();
   } catch (error) {
-    return { row: evidenceSourceRow('workspace-registry', 'error', `list() falló: ${error?.message ?? error}`), workspaces: [] };
+    return { row: evidenceSourceRow('workspace-registry', 'error', `list() falló: ${error?.message ?? error}`), workspaces: [], items: [] };
   }
   if (!Array.isArray(items)) {
-    return { row: evidenceSourceRow('workspace-registry', 'error', 'list() no devolvió una lista de workspaces'), workspaces: [] };
+    return { row: evidenceSourceRow('workspace-registry', 'error', 'list() no devolvió una lista de workspaces'), workspaces: [], items: [] };
   }
   const statuses = new Map();
   for (const item of items) {
@@ -1333,7 +1331,7 @@ async function workspaceRegistrySource({ registry = null, hostCwd = '' } = {}) {
   const observed = normalizeCwd(String(hostCwd ?? '')).toLowerCase();
   const inList = observed !== '' && workspaces.some((workspace) => normalizeCwd(workspace.path).toLowerCase() === observed);
   const detail = observed === '' ? 'sin cwd de sesión para cruzar' : inList ? 'el cwd observado está entre ellos' : 'el cwd observado no está entre ellos';
-  return { row: evidenceSourceRow('workspace-registry', 'complete', `${items.length} workspace(s) listados; ${detail}`), workspaces };
+  return { row: evidenceSourceRow('workspace-registry', 'complete', `${items.length} workspace(s) listados; ${detail}`), workspaces, items };
 }
 
 /** Estado del servicio de sesiones: `unavailable` cuando el adaptador no lo recibió, con el motivo real. */
@@ -1369,6 +1367,91 @@ function observedProjectIdOf(state, hostCwd) {
 }
 
 /**
+ * Medición ÚNICA del inventario para `/api/inventory`, `/api/projects` y la evidencia del preflight.
+ *
+ * Todo lo que se puede observar del Host entra por los mismos adaptadores y en el mismo orden, y la
+ * cobertura se calcula una sola vez sobre las filas finales. Si el catálogo de skills falta, el
+ * inventario conserva la fila `skills-registry` en `unavailable` y `coverage.complete` es `false`:
+ * el llamante decide si eso es un 503 (endpoint de inventario) o una proyección parcial honesta.
+ */
+async function measureInventoryEvidence({
+  root = centerRoot(),
+  registry = null,
+  skills = null,
+  loader = null,
+  sessions = null,
+  hostCwd = '',
+  cwd = '',
+  now = new Date().toISOString(),
+  dshHome = '',
+  agentsHome = '',
+  materializedRoot: materialized = '',
+  limit = null,
+  workspacesMeasured = null,
+} = {}) {
+  const loaded = loadState(root);
+  if (!canWrite(loaded.integrity)) return { storeUnreadable: loaded };
+  const state = loaded.state ?? emptyState(now);
+  const effectiveCwd = String(cwd ?? '').trim() !== '' ? String(cwd) : String(hostCwd ?? '');
+  const collected = await inventoryModule.collectInventory(
+    inventoryAdapters({ skills, loader, dshHome, agentsHome, materialized }),
+    {
+      root,
+      cwd: effectiveCwd,
+      state,
+      now,
+      dshHome: String(dshHome ?? ''),
+      agentsHome: String(agentsHome ?? ''),
+      materializedRoot: String(materialized ?? ''),
+      ...(Number.isInteger(limit) && limit >= 0 ? { limits: { maxEntries: limit } } : {}),
+    },
+  );
+  const entries = Array.isArray(collected?.entries) ? collected.entries : [];
+  const [registryMeasured, sessionsRow] = await Promise.all([
+    workspacesMeasured !== null && workspacesMeasured !== undefined
+      ? Promise.resolve(workspacesMeasured)
+      : workspaceRegistrySource({ registry, hostCwd: effectiveCwd }),
+    sessionsSourceRow(sessions),
+  ]);
+  const measuredWorkspaces = Array.isArray(registryMeasured?.workspaces) ? registryMeasured.workspaces : [];
+  const sources = mergeSourceRows(collected?.sources, [
+    manifestSourceRow(root),
+    registryMeasured?.row ?? evidenceSourceRow('workspace-registry', 'unavailable', 'sin medición'),
+    sessionsRow,
+  ]);
+  const truncated = collected?.truncated === true;
+  const coverage = inventoryModule.inventoryCoverage({ sources, truncated });
+  const collisions = detectCollisions({
+    entries,
+    projects: Object.values(state.projects ?? {}),
+    assignments: state.assignments ?? null,
+    workspaces: measuredWorkspaces,
+    manifests: [],
+    observedProjectId: observedProjectIdOf(state, effectiveCwd),
+  });
+  const inventory = {
+    entries,
+    sources,
+    complete: coverage.complete,
+    truncated,
+    coverage,
+    generatedAt: collected?.generatedAt ?? now,
+    warnings: Array.isArray(collected?.warnings) ? collected.warnings : [],
+    project: collected?.project ?? null,
+  };
+  return {
+    state,
+    sources,
+    coverage,
+    collisions,
+    inventory,
+    workspaces: measuredWorkspaces,
+    workspaceItems: Array.isArray(registryMeasured?.items) ? registryMeasured.items : [],
+    registryRow: registryMeasured?.row ?? null,
+  };
+}
+
+/**
  * Foto de evidencia para las compuertas: inventario real (fuentes + entradas) y el resultado del motor de
  * colisiones sobre el mismo estado. Sólo lee. Se calcula **antes** de cualquier acción que escriba para que
  * el preflight juzgue sobre lo que hay, no sobre un lienzo vacío.
@@ -1393,55 +1476,9 @@ export async function inventoryEvidence({
   if (typeof skills?.snapshot !== 'function') {
     return { unavailable: { code: 'skills-registry-unavailable', message: 'el Host no ofrece el catálogo de skills' } };
   }
-  const loaded = loadState(root);
-  if (!canWrite(loaded.integrity)) return { storeUnreadable: loaded };
-  const state = loaded.state ?? emptyState(now);
-  const collected = await inventoryModule.collectInventory(
-    inventoryAdapters({ skills, loader, dshHome, agentsHome, materialized }),
-    {
-      root,
-      cwd: String(cwd ?? '').trim() !== '' ? String(cwd) : String(hostCwd ?? ''),
-      state,
-      now,
-      dshHome: String(dshHome ?? ''),
-      agentsHome: String(agentsHome ?? ''),
-      materializedRoot: String(materialized ?? ''),
-      ...(Number.isInteger(limit) && limit >= 0 ? { limits: { maxEntries: limit } } : {}),
-    },
-  );
-  const entries = Array.isArray(collected?.entries) ? collected.entries : [];
-  const observedCwd = String(cwd ?? '').trim() !== '' ? String(cwd) : String(hostCwd ?? '');
-  const [registryMeasured, sessionsRow] = await Promise.all([
-    workspaceRegistrySource({ registry, hostCwd: observedCwd }),
-    sessionsSourceRow(sessions),
-  ]);
-  const sources = mergeSourceRows(collected?.sources, [
-    manifestSourceRow(root),
-    registryMeasured.row,
-    sessionsRow,
-  ]);
-  const collisions = detectCollisions({
-    entries,
-    projects: Object.values(state.projects ?? {}),
-    assignments: state.assignments ?? null,
-    workspaces: registryMeasured.workspaces,
-    manifests: [],
-    observedProjectId: observedProjectIdOf(state, observedCwd),
+  return measureInventoryEvidence({
+    root, registry, skills, loader, sessions, hostCwd, cwd, now, dshHome, agentsHome, materializedRoot: materialized, limit,
   });
-  return {
-    state,
-    sources,
-    collisions,
-    inventory: {
-      entries,
-      sources,
-      complete: collected?.complete === true,
-      generatedAt: collected?.generatedAt ?? now,
-      truncated: collected?.truncated === true,
-      warnings: Array.isArray(collected?.warnings) ? collected.warnings : [],
-      project: collected?.project ?? null,
-    },
-  };
 }
 
 /**
@@ -1514,7 +1551,7 @@ export async function inventoryPayload({
       apiVersion: API_VERSION,
     });
   }
-  const { inventory, collisions } = evidence;
+  const { inventory, collisions, coverage } = evidence;
   const entries = inventory.entries;
   const sources = inventory.sources;
   const summary = {
@@ -1531,6 +1568,7 @@ export async function inventoryPayload({
     generatedAt: inventory.generatedAt,
     complete: inventory.complete,
     truncated: inventory.truncated,
+    coverage,
     sources,
     entries,
     collisions: collisions.collisions,
@@ -1791,60 +1829,39 @@ export async function projectsPayload({
   const shape = workspaceRegistryShape(registry);
   if (!shape.ok) return answer(503, unavailableWorkspaces(shape.reason));
 
-  let items = [];
-  try {
-    items = registry.list();
-  } catch (error) {
-    return answer(503, unavailableWorkspaces(`workspaceRegistry.list() falló: ${String(error?.message ?? error)}`));
+  const effectiveCwd = String(cwd ?? '').trim() !== '' ? String(cwd) : String(hostCwd ?? '');
+  // Una sola lectura del registro de workspaces: alimenta tanto la proyección como la fila de fuente
+  // del inventario compartido y la compatibilidad de `identity`.
+  const measured = await workspaceRegistrySource({ registry, hostCwd: effectiveCwd });
+  if (measured.row?.status === 'unavailable' || measured.row?.status === 'error') {
+    return answer(503, unavailableWorkspaces(measured.row?.reason ?? 'workspaceRegistry.list() no devolvió una lista'));
   }
-  if (!Array.isArray(items)) return answer(503, unavailableWorkspaces('workspaceRegistry.list() no devolvió una lista'));
-
-  const statuses = new Map();
-  for (const item of items) {
-    const id = typeof item?.id === 'string' ? item.id : '';
-    if (id === '') continue;
-    let status = AVAILABILITY_UNKNOWN;
-    try {
-      const reported = typeof item.status === 'function' ? await item.status() : AVAILABILITY_UNKNOWN;
-      if (reported === AVAILABILITY_OK) status = AVAILABILITY_OK;
-      else if (reported === AVAILABILITY_MISSING_DIR) status = AVAILABILITY_MISSING_DIR;
-    } catch {
-      status = AVAILABILITY_UNKNOWN;
-    }
-    statuses.set(id, status);
-  }
-  const workspaces = items.map((item) => workspaceOf(item, statuses.get(item?.id) ?? AVAILABILITY_UNKNOWN));
-
-  const loaded = loadState(root);
-  if (!canWrite(loaded.integrity)) {
+  const evidence = await measureInventoryEvidence({
+    root,
+    registry,
+    skills,
+    loader,
+    sessions,
+    hostCwd,
+    cwd,
+    now,
+    dshHome,
+    agentsHome,
+    materializedRoot: materialized,
+    workspacesMeasured: measured,
+  });
+  if (evidence.storeUnreadable !== undefined) {
     return answer(409, {
-      ...unreadableResult(loaded, 'el almacén del centro no se puede leer: no se proyectan estados de proyectos sobre datos dudosos'),
+      ...unreadableResult(evidence.storeUnreadable, 'el almacén del centro no se puede leer: no se proyectan estados de proyectos sobre datos dudosos'),
       apiVersion: API_VERSION,
     });
   }
-  const state = loaded.state ?? emptyState(now);
-  const effectiveCwd = String(cwd ?? '').trim() !== '' ? String(cwd) : String(hostCwd ?? '');
-
-  let inventory = null;
-  if (typeof skills?.snapshot === 'function') {
-    try {
-      inventory = await inventoryModule.collectInventory(
-        inventoryAdapters({ skills, loader, dshHome, agentsHome, materialized }),
-        {
-          root,
-          cwd: effectiveCwd,
-          state,
-          now,
-          dshHome: String(dshHome ?? ''),
-          agentsHome: String(agentsHome ?? ''),
-          materializedRoot: String(materialized ?? ''),
-        },
-      );
-    } catch {
-      // El inventario es evidencia opcional para la proyección: si falla, la fuente lo dirá y no se inventa.
-      inventory = null;
-    }
-  }
+  const { state, inventory, sources, coverage } = evidence;
+  const workspaces = evidence.workspaces;
+  const items = evidence.workspaceItems;
+  // El `cwd` de la sesión es el que entrega el Host; el query `cwd` sólo sirve de contexto de lectura
+  // y nunca se usa como prueba de identidad para decidir qué workspace es registrable.
+  const sessionHostCwd = String(hostCwd ?? '');
 
   // Manifiestos e inspecciones del materializado, indexados por projectId y por cwd canónico: la proyección
   // es pura y no toca disco, así que el adaptador le entrega ambos mapas ya leídos.
@@ -1902,12 +1919,12 @@ export async function projectsPayload({
 
   const projected = projectsModule.buildProjectsPayload({
     workspaces,
-    registry,
     state,
-    hostCwd: effectiveCwd,
-    cwd: effectiveCwd,
+    // La identidad de la sesión sale de `hostCwd`; nunca del query que puede proponer el cliente.
+    hostCwd: sessionHostCwd,
     inventory,
-    sources: Array.isArray(inventory?.sources) ? inventory.sources : [],
+    sources: Array.isArray(sources) ? sources : (Array.isArray(inventory?.sources) ? inventory.sources : []),
+    coverage,
     sessions,
     manifests,
     inspections,
@@ -1922,6 +1939,7 @@ export async function projectsPayload({
     generatedAt: projected?.generatedAt ?? now,
     readable: true,
     complete: projected?.complete === true,
+    coverage: projected?.coverage ?? coverage,
     sources: Array.isArray(projected?.sources) ? projected.sources : (Array.isArray(inventory?.sources) ? inventory.sources : []),
     discovered: Array.isArray(projected?.discovered) ? projected.discovered : [],
     projects: Array.isArray(projected?.projects) ? projected.projects : [],
