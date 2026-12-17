@@ -13,7 +13,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { handleApiRequest } from '../lib/api.mjs';
 import { loadState } from '../lib/state.mjs';
@@ -217,7 +218,7 @@ test('la ficha por API (inspect-project) sirve el mismo ProjectDetail y 404 si n
 
 test('no-regresión: los ficheros de esta ronda no tocan ~/.dsh real', () => {
   const files = ['tests/r16-contract.test.mjs', 'tests/r16-security.test.mjs', 'tests/r16-e2e-sim.test.mjs', 'tools/r16-e2e.mjs', 'tools/r16-collision-matrix.mjs'];
-  const plugin = join(import.meta.dirname, '..');
+  const plugin = join(dirname(fileURLToPath(import.meta.url)), '..');
   // Los patrones se construyen por partes para que esta misma prueba (que los contiene) no se marque sola.
   const forbidden = [
     new RegExp(`home${'dir'}\\s*\\(`),

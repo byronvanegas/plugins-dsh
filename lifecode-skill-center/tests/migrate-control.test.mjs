@@ -9,7 +9,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, rmSync, utimesSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { candidate, tempProject, tempRoot, autonomyRoot } from './helpers.mjs';
 import { runAction } from '../lib/api.mjs';
 import { ensureBackup, inspectLock, loadState } from '../lib/state.mjs';
@@ -208,7 +209,7 @@ test('un segundo envío no vuelve a escribir', () => {
 
 test('el panel pide confirmación sólo cuando el servidor lo permite y no dispara dos veces', () => {
   // Conducta, no texto: se extraen los dos manejadores del panel y se ejecutan con dobles.
-  const source = readFileSync(join(import.meta.dirname, '..', 'client.js'), 'utf8');
+  const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'client.js'), 'utf8');
   const callback = (name) => {
     const call = `const ${name} = useCallback(`;
     const start = source.indexOf(call);

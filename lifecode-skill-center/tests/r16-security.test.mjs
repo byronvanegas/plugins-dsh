@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { apply, API_PREFIX } from '../index.js';
 import { handleApiRequest } from '../lib/api.mjs';
@@ -373,7 +374,7 @@ test('open-workspace responde 501 con clientAction y no simula la apertura', asy
 
 test('no-regresión: los ficheros de esta ronda no tocan el almacén real del usuario', () => {
   const files = ['tests/r16-contract.test.mjs', 'tests/r16-security.test.mjs', 'tests/r16-e2e-sim.test.mjs', 'tools/r16-e2e.mjs', 'tools/r16-collision-matrix.mjs'];
-  const plugin = join(import.meta.dirname, '..');
+  const plugin = join(dirname(fileURLToPath(import.meta.url)), '..');
   const forbidden = [new RegExp(`home${'dir'}\\s*\\(`), new RegExp(`USER${'PROFILE'}|APP${'DATA'}`), new RegExp("[\"`']~[\\\\/]\\.dsh")];
   for (const relative of files) {
     const path = join(plugin, relative);

@@ -25,7 +25,8 @@ import {
 import { readFile as readFileAsync, readdir as readdirAsync, stat as statAsync, lstat as lstatAsync } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { handleApiRequest, projectManifestPath } from '../lib/api.mjs';
 import { lifecodeSkillCreate } from '../lib/tools.mjs';
@@ -1171,7 +1172,7 @@ test('R16.1: la herramienta IA mide la evidencia antes de crear (no hay camino s
 });
 
 test('R16.1: lib/ no conserva una segunda detección con DSH_HOME y sources delega en las raíces centrales', () => {
-  const plugin = join(import.meta.dirname, '..');
+  const plugin = join(dirname(fileURLToPath(import.meta.url)), '..');
   const libDir = join(plugin, 'lib');
   const files = readdirSync(libDir, { withFileTypes: true }).filter((item) => item.isFile() && item.name.endsWith('.mjs'));
   for (const file of files) {
@@ -1208,7 +1209,7 @@ test('R16.1: importar mide el catálogo real antes de copiar y no toca el origen
 
 test('no-regresión: los ficheros de esta ronda no tocan ~/.dsh real', () => {
   const files = ['tests/r16-contract.test.mjs', 'tests/r16-security.test.mjs', 'tests/r16-e2e-sim.test.mjs', 'tools/r16-e2e.mjs', 'tools/r16-collision-matrix.mjs'];
-  const plugin = join(import.meta.dirname, '..');
+  const plugin = join(dirname(fileURLToPath(import.meta.url)), '..');
   // Los patrones se construyen por partes para que esta misma prueba (que los contiene) no se marque sola.
   const forbidden = [
     new RegExp(`home${'dir'}\\s*\\(`),
