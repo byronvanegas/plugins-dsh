@@ -27,8 +27,6 @@ import { join } from 'node:path';
 import { loadKnowledge, recordOriginVerification, withKnowledge } from './lib/knowledge.mjs';
 import {
   API_PREFIX,
-  CHANNEL_API,
-  CHANNEL_BROWSER,
   apiRouteOf,
   capabilitiesPayload,
   centerRoot,
@@ -39,6 +37,7 @@ import {
   projectsPayload,
   workspacesPayload,
 } from './lib/api.mjs';
+import { channelOfHostRequest, peerChannelOf } from './lib/channel.mjs';
 import { skillProviderFor } from './lib/provider.mjs';
 import { materializedRoot } from './lib/state.mjs';
 import { centerTools } from './lib/tools.mjs';
@@ -306,22 +305,97 @@ function requestIdOf(req) {
 }
 
 /**
- * La admisión del Host, medida y no supuesta.
+ * ¿El Harness implementa el contrato de conexión 0.3.x?
  *
- * Medido en el escritorio (acto LSC-004): el canal `dsh-app://app` **no habla HTTP como un navegador**;
- * el shell borra `host`, `origin`, `cookie` y `sec-fetch-site` e inyecta la cookie de sesión del Host que
- * él mismo obtuvo al arrancar. Por eso una petición del panel llega aquí con credencial válida y sin
- * cabeceras de navegación, y una petición de un proceso local llega sin credencial.
- *
- * El canal **no** se deduce de que la admisión haya salido bien: se compara el peer devuelto con
- * `connection.browserPeer`. El principal es siempre `owner` (`PrincipalMap` sólo tiene `owner`), así que
- * no sirve para distinguir personas ni canales.
- *
- * Sin el servicio, o sin `admit`, la respuesta es `503 auth-unavailable`: fail-closed. No hay modo de
- * configuración que apague la autenticación, a propósito (acto LSC-005).
+ * `connection.authentication` es el subservicio que introdujo `@deepseek-ai/dsh-client-connection`
+ * 0.3.0 (lo provee el propio plugin `connection` al montarse). En 0.2.x no existe. Se consulta en
+ * cada petición y no se cachea: los servicios pueden montarse después de `apply()`.
  */
-function admitRequest(ctx, req) {
-  const connection = ctx.get?.('connection');
+function modernConnectionHost(ctx) {
+  return resolveService(ctx, 'connection.authentication') !== null;
+}
+
+/**
+ * ¿La ruta se sirve sin credencial ante el WebServer de 0.3.x?
+ *
+ * Sólo `GET`/`HEAD` de `health` y `capabilities`: son las dos superficies estáticas que el contrato
+ * R16.2 sirve antes de la puerta para que el panel distinga «la ruta no existe» de «existe pero no
+ * estoy admitido». El resto —incluido un POST a esas dos rutas— exige `required`. En 0.2.x el
+ * WebServer ignora este campo y la compuerta propia del handler sigue siendo la única.
+ */
+function routeAuthPolicy(request) {
+  let pathname = '';
+  try {
+    const raw = request?.url;
+    pathname = raw instanceof URL ? raw.pathname : new URL(String(raw ?? '/'), 'http://localhost').pathname;
+  } catch {
+    pathname = '';
+  }
+  const route = apiRouteOf(pathname);
+  const method = typeof request?.method === 'string' ? request.method : '';
+  if ((method === 'GET' || method === 'HEAD') && (route === 'health' || route === 'capabilities')) return 'anonymous';
+  return 'required';
+}
+
+/** Un peer admitido en 0.3.x: identidad verificable, principal owner y canal por forma de credencial. */
+function admitModernPeer(peer, req, registry) {
+  if (typeof peer !== 'object' || peer === null || typeof peer.id !== 'string' || peer.id.trim() === '') {
+    return {
+      ok: false,
+      status: 503,
+      code: 'auth-unavailable',
+      message: 'el Host no entregó una identidad de peer verificable: la petición no se admite',
+    };
+  }
+  const principal = peer.principal;
+  if (principal === null || typeof principal !== 'object' || principal.kind !== 'owner') {
+    return {
+      ok: false,
+      status: 403,
+      code: 'forbidden',
+      message: 'sólo el propietario del Host puede usar el panel',
+    };
+  }
+  const protocol = typeof registry?.protocol === 'string' ? registry.protocol : 'http:';
+  const classified = channelOfHostRequest({ headers: req?.headers ?? {}, protocol });
+  return {
+    ok: true,
+    channel: classified.channel,
+    peerId: peer.id,
+    channelProof: classified.proof,
+  };
+}
+
+/**
+ * La admisión del Host, medida y no supuesta, con un adaptador explícito por contrato.
+ *
+ * **0.3.x** (`peer` entregado por el WebServer, o `connection.authentication` presente): el
+ * WebServer ya autenticó la petición en `webserver/authorize` y entrega el `PeerScope` como tercer
+ * argumento; no se repite la admisión. Llamar aquí a `connection.admit()` en 0.3.x lanza
+ * `cannot get property "connection.authentication" without inject`: `admit` lee ese subservicio a
+ * través del proxy traceable de Cordis y exige que el contexto llamante lo inyecte. El canal se
+ * clasifica por la forma de la credencial verificada (`lib/channel.mjs`), nunca por
+ * `peer.interactions`. Si una ruta protegida llega sin peer en un Host de este contrato, falla
+ * cerrado con 503 en vez de caer al camino antiguo.
+ *
+ * **0.2.x** (handler sin peer y sin `connection.authentication`): se conserva la llamada a
+ * `connection.admit({headers})` y la comparación con `connection.browserPeer`. Los rechazos del
+ * Host se devuelven con su semántica: 401 no autorizado, 403 prohibido, 503 no disponible.
+ *
+ * Sin `connection`, o sin `admit`, la respuesta es `503 auth-unavailable`: fail-closed. No hay modo
+ * de configuración que apague la autenticación, a propósito (acto LSC-005).
+ */
+function admitRequest(ctx, req, { peer = undefined, registry = null } = {}) {
+  if (peer !== undefined) return admitModernPeer(peer, req, registry);
+  if (modernConnectionHost(ctx)) {
+    return {
+      ok: false,
+      status: 503,
+      code: 'auth-unavailable',
+      message: 'el Host no entregó el peer admitido a la ruta protegida: no se puede saber quién llama',
+    };
+  }
+  const connection = resolveService(ctx, 'connection');
   if (connection === undefined || connection === null) {
     return {
       ok: false,
@@ -350,19 +424,31 @@ function admitRequest(ctx, req) {
     };
   }
   if (admission !== null && typeof admission === 'object' && 'rejection' in admission) {
-    const status = admission.rejection === 403 ? 403 : 401;
+    if (admission.rejection === 403) {
+      return {
+        ok: false,
+        status: 403,
+        code: 'forbidden',
+        message: 'el Host no confía en esta petición: host u origen no son los del harness',
+      };
+    }
+    if (admission.rejection === 401) {
+      return {
+        ok: false,
+        status: 401,
+        code: 'unauthorized',
+        message: 'esta petición no trae la credencial del Host: no es una petición del panel',
+      };
+    }
     return {
       ok: false,
-      status,
-      code: status === 403 ? 'forbidden' : 'unauthorized',
-      message:
-        status === 403
-          ? 'el Host no confía en esta petición: host u origen no son los del harness'
-          : 'esta petición no trae la credencial del Host: no es una petición del panel',
+      status: 503,
+      code: 'auth-unavailable',
+      message: 'el Host no pudo verificar la credencial ahora mismo: reintenta cuando el servicio de autenticación esté disponible',
     };
   }
-  const peer = admission?.peer;
-  if (peer === undefined || peer === null) {
+  const admittedPeer = admission?.peer;
+  if (admittedPeer === undefined || admittedPeer === null) {
     return {
       ok: false,
       status: 503,
@@ -370,12 +456,18 @@ function admitRequest(ctx, req) {
       message: 'la admisión no devolvió un peer: no se puede saber quién llama',
     };
   }
-  const browser = connection.browserPeer;
-  const sameBrowser = browser !== undefined && browser !== null && String(peer.id) === String(browser.id);
+  if (typeof admittedPeer.id !== 'string' || admittedPeer.id.trim() === '') {
+    return {
+      ok: false,
+      status: 503,
+      code: 'auth-unavailable',
+      message: 'la admisión no devolvió una identidad de peer verificable',
+    };
+  }
   return {
     ok: true,
-    channel: sameBrowser ? CHANNEL_BROWSER : CHANNEL_API,
-    peerId: String(peer.id ?? ''),
+    channel: peerChannelOf(admittedPeer, connection.browserPeer),
+    peerId: admittedPeer.id,
   };
 }
 
@@ -620,7 +712,7 @@ export function apply(ctx, config = {}) {
     const registry = scoped?.webServer ?? ctx.webServer;
     if (registry === undefined || registry === null || typeof registry.register !== 'function') return;
 
-    const handler = async (req, res) => {
+    const handler = async (req, res, peer) => {
       const method = String(req.method ?? 'GET').toUpperCase();
       const requestId = requestIdOf(req);
       let url = null;
@@ -674,9 +766,14 @@ export function apply(ctx, config = {}) {
         }
       }
 
-      // 4. La puerta. Sin credencial del Host no se lee ni se escribe nada: el fallo es visible (401/403)
-      //    y, si el harness no ofrece `connection`, es 503 — nunca una lectura libre por omisión.
-      const admission = admitRequest(ctx, req);
+      // 4. La puerta. En 0.3.x el WebServer ya autenticó la petición y entrega el peer (un objeto
+      //    `PeerScope`) como tercer argumento; en 0.2.x no hay peer y se llama a connection.admit.
+      //    Un tercer argumento que no sea objeto (p. ej. un callback de un invocador antiguo) no es
+      //    un peer: se ignora y decide el contrato del Host (sin `connection.authentication`, 0.2.x).
+      //    Sin credencial del Host no se lee ni se escribe nada: el fallo es visible (401/403/503) y
+      //    nunca una lectura libre por omisión.
+      const admittedPeer = peer !== null && typeof peer === 'object' ? peer : undefined;
+      const admission = admitRequest(ctx, req, { peer: admittedPeer, registry });
       if (!admission.ok) {
         fail(admission.status, admission.code, admission.message);
         return;
@@ -719,6 +816,7 @@ export function apply(ctx, config = {}) {
             loader: resolveLoader(ctx),
             sessions: resolveSessions(ctx),
             hostCwd,
+            cwd: params.get('cwd') ?? '',
             dshHome,
             agentsHome,
             materializedRoot: materializedRoot(root),
@@ -811,7 +909,10 @@ export function apply(ctx, config = {}) {
     ctx.effect(() => {
       // Una ruta con `handler` y no con `resource`: un `resource` sólo contesta GET/HEAD y el servidor
       // responde 405 a todo POST antes de mirar la ruta, así que el panel no podría guardar nada.
-      const off = registry.register({ kind: 'prefix', path: API_PREFIX, handler });
+      // `auth` es la política por petición del WebServer de 0.3.x: health/capabilities siguen siendo
+      // anónimas (GET/HEAD) y todo lo demás exige un Peer admitido. En 0.2.x el campo se ignora y la
+      // compuerta del handler manda.
+      const off = registry.register({ kind: 'prefix', path: API_PREFIX, handler, auth: routeAuthPolicy });
       return () => {
         try {
           off?.();
